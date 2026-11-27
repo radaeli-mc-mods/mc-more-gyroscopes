@@ -1,0 +1,21 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "NeoForge: build",
+      "type": "shell",
+      "command": "${workspaceFolder}/gradlew.bat",
+      "args": ["build"],
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "NeoForge: run client",
+      "type": "shell",
+      "command": "${workspaceFolder}/gradlew.bat",
+      "args": ["runClient"],
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}

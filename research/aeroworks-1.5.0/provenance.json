@@ -1,0 +1,30 @@
+{
+  "artifact": "aeroworks-1.5.0.jar",
+  "sha256": "30bad4bf907ee5ae2849de163634cf9a5bc8507bb4b12d7d291c59f3265d7bad",
+  "authorFromMetadata": "mred231",
+  "licenseFromMetadata": "MIT (code), All Rights Reserved (assets)",
+  "decompiler": "Vineflower 1.12.0",
+  "decompilerSha256": "1dfcfe974395734fa467ce620661c7623d05ba83670de0529b1fbd63ff548b9d",
+  "originalRootLicensePresent": false,
+  "originalSourceRepositoryAvailable": false,
+  "classes": [
+    "com/mred231/aeroworks/Aeroworks.class",
+    "com/mred231/aeroworks/AeroworksBlockEntityTypes.class",
+    "com/mred231/aeroworks/AeroworksBlocks.class",
+    "com/mred231/aeroworks/AeroworksClient.class",
+    "com/mred231/aeroworks/AeroworksClient$1.class",
+    "com/mred231/aeroworks/AeroworksPartialModels.class",
+    "com/mred231/aeroworks/AeroworksRegistrate.class",
+    "com/mred231/aeroworks/Config.class",
+    "com/mred231/aeroworks/content/gyroscope/GyroscopeBlock.class",
+    "com/mred231/aeroworks/content/gyroscope/GyroscopeBlockEntity.class",
+    "com/mred231/aeroworks/content/gyroscope/GyroscopeBlockEntity$StatusTier.class",
+    "com/mred231/aeroworks/content/gyroscope/GyroscopeController.class",
+    "com/mred231/aeroworks/content/gyroscope/GyroscopeController$1.class",
+    "com/mred231/aeroworks/content/gyroscope/GyroscopeController$FleetState.class",
+    "com/mred231/aeroworks/content/gyroscope/GyroscopeController$Gains.class",
+    "com/mred231/aeroworks/content/gyroscope/GyroscopeItemRenderer.class",
+    "com/mred231/aeroworks/content/gyroscope/GyroscopeRenderer.class",
+    "com/mred231/aeroworks/content/gyroscope/GyroscopeVisual.class"
+  ]
+}

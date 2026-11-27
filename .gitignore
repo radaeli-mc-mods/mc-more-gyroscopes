@@ -1,0 +1,12 @@
+.gradle/
+build/
+build-client-smoke/
+out/
+runs/
+.idea/
+*.iml
+local.properties
+
+# Third-party code extracted from Aeroworks; regenerate locally with Extract-Code.ps1.
+research/aeroworks-1.5.0/decompiled/
+research/aeroworks-1.5.0/bytecode/

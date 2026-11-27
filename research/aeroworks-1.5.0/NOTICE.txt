@@ -1,0 +1,22 @@
+Aeroworks Gyroscope code reference
+
+Upstream project: Create: Aeroworks 1.5.0
+Upstream author (from the artifact metadata): mred231
+Declared license: MIT (code), All Rights Reserved (assets)
+
+The Java files in decompiled/ are reconstructed from selected class files in
+the user-supplied artifact, not retrieved original source files. bytecode/
+contains disassembly of those classes. Preserve upstream attribution when
+adapting them. This material does not change the license of our own project.
+
+The supplied artifact does not contain the original root LICENSE file. The
+public source URL consulted was unavailable. This notice is an attribution and
+provenance record, not a replacement for the original MIT copyright and license
+notice. Obtain and retain that original notice before distributing derivatives.
+
+No upstream assets are included. Textures, models, language files and other
+assets remain outside the scope of this extraction and of the code license.
+
+Research only: these Java files are outside the project's Gradle source sets.
+Do not copy Config.java literally: its decompiled initialization ordering is
+incorrect. See INVESTIGATION.md and bytecode/Config.javap.txt.

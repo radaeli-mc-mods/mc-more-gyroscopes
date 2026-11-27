@@ -1,0 +1,16 @@
+{
+  "block.create_more_gyroscopes.placeholder_gyroscope": "Placeholder Gyroscope",
+  "tooltip.create_more_gyroscopes.gyroscope.header": "Gyroscope: %s",
+  "tooltip.create_more_gyroscopes.gyroscope.status.off": "Not spinning",
+  "tooltip.create_more_gyroscopes.gyroscope.status.unstable": "Correcting attitude",
+  "tooltip.create_more_gyroscopes.gyroscope.status.underpowered": "Low authority (%s%%)",
+  "tooltip.create_more_gyroscopes.gyroscope.status.steady": "Settling",
+  "tooltip.create_more_gyroscopes.gyroscope.status.level": "Stabilized",
+  "tooltip.create_more_gyroscopes.gyroscope.stability": "Stability",
+  "tooltip.create_more_gyroscopes.gyroscope.stability_dots": "  ",
+  "tooltip.create_more_gyroscopes.gyroscope.stiffness.x": "X stiffness",
+  "tooltip.create_more_gyroscopes.gyroscope.stiffness.z": "Z stiffness",
+  "tooltip.create_more_gyroscopes.gyroscope.stiffness_indent": "",
+  "tooltip.create_more_gyroscopes.gyroscope.stiffness.x_dots": "  ",
+  "tooltip.create_more_gyroscopes.gyroscope.stiffness.z_dots": "  "
+}

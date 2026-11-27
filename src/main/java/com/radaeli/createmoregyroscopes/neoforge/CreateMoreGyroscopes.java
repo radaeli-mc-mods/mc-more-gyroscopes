@@ -1,0 +1,34 @@
+package com.radaeli.createmoregyroscopes.neoforge;
+
+import net.neoforged.fml.common.Mod;
+import com.radaeli.createmoregyroscopes.GyroscopeConfig;
+import com.radaeli.createmoregyroscopes.GyroscopeRegistry;
+import com.radaeli.createmoregyroscopes.gyroscope.GyroscopeController;
+import com.simibubi.create.api.stress.BlockStressValues;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/** NeoForge entry point for Create: More Gyroscopes. */
+@Mod(CreateMoreGyroscopes.MOD_ID)
+public final class CreateMoreGyroscopes {
+    public static final String MOD_ID = "create_more_gyroscopes";
+    private static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    public CreateMoreGyroscopes(IEventBus bus, ModContainer container) {
+        GyroscopeRegistry.register(bus);
+        container.registerConfig(ModConfig.Type.COMMON, GyroscopeConfig.SPEC);
+        bus.addListener((ModConfigEvent event) -> {
+            if (event.getConfig().getSpec() == GyroscopeConfig.SPEC) GyroscopeConfig.reload();
+        });
+        bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
+                BlockStressValues.IMPACTS.register(GyroscopeRegistry.GYROSCOPE.get(), GyroscopeConfig::gyroscopeStressImpact)));
+        NeoForge.EVENT_BUS.register(GyroscopeController.class);
+        LOGGER.info("{} initialized on NeoForge", MOD_ID);
+    }
+}

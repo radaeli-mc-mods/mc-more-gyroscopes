@@ -1,0 +1,167 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.144'
+}
+
+group = mod_group_id
+version = mod_version
+
+base {
+    archivesName = mod_id
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+    withSourcesJar()
+}
+
+// Opt-in client validation harness, excluded from ordinary builds and artifacts.
+def clientSmoke = providers.gradleProperty('clientSmokeTest').isPresent()
+if (clientSmoke) {
+    layout.buildDirectory = layout.projectDirectory.dir('build-client-smoke')
+    sourceSets.main.java.srcDir 'src/clientSmoke/java'
+    tasks.named('jar') { enabled = false }
+    tasks.named('sourcesJar') { enabled = false }
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.createmod.net' }
+    maven { url = 'https://maven.ithundxr.dev/snapshots' }
+    maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+}
+
+// Same local baselines as Aeronautics: Fly by Instruments; never bundled in our JAR.
+def modFiles = [:]
+def extractTasks = []
+['create', 'aeronautics', 'sable'].each { name ->
+    def localJar = file(property("${name}_jar"))
+    def coordinates = name == 'create' ? "com.simibubi.create:create-${minecraft_version}:${create_maven_version}" :
+            "maven.modrinth:${name == 'aeronautics' ? 'oWaK0Q19' : 'sable'}:${property(name + '_version_id')}"
+    def resolved = localJar.isFile() ? files(localJar) : configurations.detachedConfiguration(dependencies.create(coordinates))
+    if (!localJar.isFile()) resolved.transitive = false
+    modFiles[name] = resolved
+    def destination = layout.buildDirectory.dir("local-mod-dependencies/${name}")
+    extractTasks.add(tasks.register("extract${name.capitalize()}CompileJars", Sync) {
+        from { resolved.collect { zipTree(it).matching { include 'META-INF/jarjar/*.jar' } } }
+        eachFile { details -> details.path = details.name }
+        includeEmptyDirs = false
+        into destination
+    })
+    dependencies {
+        implementation resolved
+        compileOnly files { fileTree(destination.get().asFile) { include '*.jar' } }
+        testRuntimeOnly files { fileTree(destination.get().asFile) { include '*.jar' } }
+    }
+}
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+    testImplementation 'org.mockito:mockito-core:5.14.2'
+}
+
+// Differential tests run the upstream bytecode as an independent oracle.
+// Only the controller, BE and config classes are extracted, never assets or mod metadata.
+def upstreamJar = file(providers.gradleProperty('aeroworks_reference_jar').getOrElse('../cc-aeroworks/aeroworks-1.5.0.jar'))
+def upstreamCode = tasks.register('upstreamReferenceCode', Zip) {
+    from { zipTree(upstreamJar) }
+    include 'com/mred231/aeroworks/Config.class'
+    include 'com/mred231/aeroworks/content/gyroscope/GyroscopeController*.class'
+    include 'com/mred231/aeroworks/content/gyroscope/GyroscopeBlockEntity*.class'
+    archiveFileName = 'aeroworks-reference-code.jar'
+    destinationDirectory = layout.buildDirectory.dir('reference')
+    doFirst {
+        def hash = java.security.MessageDigest.getInstance('SHA-256').digest(upstreamJar.bytes).encodeHex().toString()
+        if (hash != '30bad4bf907ee5ae2849de163634cf9a5bc8507bb4b12d7d291c59f3265d7bad') {
+            throw new GradleException('Unexpected Aeroworks reference hash')
+        }
+    }
+}
+dependencies { testCompileOnly files(upstreamCode.flatMap { it.archiveFile }).builtBy(upstreamCode) }
+tasks.named('processTestResources') {
+    dependsOn upstreamCode
+    from { zipTree(upstreamCode.get().archiveFile.get().asFile) }
+}
+configurations { testCompileOnly.extendsFrom compileOnly }
+
+neoForge {
+    version = neoforge_version
+
+    runs {
+        client {
+            client()
+            gameDirectory = project.file('runs/client')
+        }
+        server {
+            server()
+            gameDirectory = project.file('runs/server')
+            programArgument '--nogui'
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+    unitTest {
+        enable()
+        testedMod = mods[mod_id]
+    }
+}
+
+processResources {
+    def properties = [
+        version: "${mod_version}+${minecraft_version}",
+        mod_id: mod_id,
+        mod_name: mod_name,
+        mod_description: mod_description,
+        mod_authors: mod_authors,
+        mod_license: mod_license,
+        minecraft_version: minecraft_version,
+        neoforge_version: neoforge_version,
+        neoforge_loader_version_range: neoforge_loader_version_range
+    ]
+    inputs.properties(properties)
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand(properties)
+    }
+    filesMatching('pack.mcmeta') {
+        expand(properties)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    dependsOn extractTasks
+    options.encoding = 'UTF-8'
+    options.release = java_version as int
+}
+
+test {
+    useJUnitPlatform()
+    workingDir layout.buildDirectory.dir('unit-test-work')
+    doFirst { workingDir.mkdirs() }
+}
+
+def verifyModJar = tasks.register('verifyModJar') {
+    dependsOn tasks.named('jar')
+    inputs.file tasks.named('jar').flatMap { it.archiveFile }
+    doLast {
+        def archive = new java.util.zip.ZipFile(tasks.named('jar').get().archiveFile.get().asFile)
+        try {
+            def names = archive.entries().collect { it.name }
+            ['META-INF/neoforge.mods.toml', 'META-INF/licenses/Aeroworks-NOTICE.txt',
+             'com/radaeli/createmoregyroscopes/gyroscope/GyroscopeController.class',
+             'assets/create_more_gyroscopes/models/block/gyroscope/flywheel.json',
+             'data/create_more_gyroscopes/physics_block_properties/placeholder_gyroscope.json'].each {
+                if (!names.contains(it)) throw new GradleException("Missing production entry: ${it}")
+            }
+            if (names.any { it.startsWith('com/mred231/') || it.startsWith('assets/aeroworks/') || it.startsWith('research/') || it.endsWith('.jar') || it.contains('Test.class') }) {
+                throw new GradleException('Production JAR contains upstream assets, reference code, tests or dependencies')
+            }
+            logger.lifecycle('Production JAR verified: own namespace/assets, upstream MIT notice, no bundled dependencies or reference classes.')
+        } finally { archive.close() }
+    }
+}
+tasks.named('check') { dependsOn verifyModJar }

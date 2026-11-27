@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "create_more_gyroscopes:block/gyroscope/base"
+    },
+    "facing=up": {
+      "model": "create_more_gyroscopes:block/gyroscope/base",
+      "x": 180
+    }
+  }
+}
