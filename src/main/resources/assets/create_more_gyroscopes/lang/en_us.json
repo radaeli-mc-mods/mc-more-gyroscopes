@@ -1,5 +1,8 @@
 {
-  "block.create_more_gyroscopes.placeholder_gyroscope": "Placeholder Gyroscope",
+  "block.create_more_gyroscopes.gyroscope": "Gyroscope",
+  "block.create_more_gyroscopes.gyroscope_slab": "Slab Gyroscope",
+  "block.create_more_gyroscopes.inline_gyroscope": "Inline Gyroscope",
+  "block.create_more_gyroscopes.mini_gyroscope": "Mini Gyroscope",
   "tooltip.create_more_gyroscopes.gyroscope.header": "Gyroscope: %s",
   "tooltip.create_more_gyroscopes.gyroscope.status.off": "Not spinning",
   "tooltip.create_more_gyroscopes.gyroscope.status.unstable": "Correcting attitude",
@@ -12,5 +15,6 @@
   "tooltip.create_more_gyroscopes.gyroscope.stiffness.z": "Z stiffness",
   "tooltip.create_more_gyroscopes.gyroscope.stiffness_indent": "",
   "tooltip.create_more_gyroscopes.gyroscope.stiffness.x_dots": "  ",
-  "tooltip.create_more_gyroscopes.gyroscope.stiffness.z_dots": "  "
+  "tooltip.create_more_gyroscopes.gyroscope.stiffness.z_dots": "  ",
+  "tooltip.create_more_gyroscopes.gyroscope.units": "Standard units: %s / %s"
 }

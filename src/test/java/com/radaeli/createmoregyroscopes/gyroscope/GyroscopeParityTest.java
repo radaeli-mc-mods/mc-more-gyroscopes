@@ -31,7 +31,9 @@ class GyroscopeParityTest {
         }
     }
 
-    record Spec(double rpmScale, int signalX, int signalZ) {}
+    record Spec(double rpmScale, int signalX, int signalZ, double units) {
+        Spec(double rpmScale, int signalX, int signalZ) { this(rpmScale, signalX, signalZ, 1); }
+    }
     static final class Rig {
         final ServerSubLevel sub = mock(ServerSubLevel.class);
         final ServerLevelPlot plot = mock(ServerLevelPlot.class);
@@ -41,6 +43,7 @@ class GyroscopeParityTest {
         final Vector3d velocity = new Vector3d();
         final List<Vector3d> impulses = new ArrayList<>();
         final List<int[]> reports = new ArrayList<>();
+        final List<Double> installedUnits = new ArrayList<>();
         Rig(boolean reference, Matrix3d tensor, Spec... specs) {
             when(sub.getPlot()).thenReturn(plot);
             when(sub.getMassTracker()).thenReturn(mass);
@@ -62,8 +65,15 @@ class GyroscopeParityTest {
                     var gyro = mock(GyroscopeBlockEntity.class);
                     when(gyro.currentRpmScale()).thenReturn(spec.rpmScale());
                     when(gyro.getOwnSignalX()).thenReturn(spec.signalX()); when(gyro.getOwnSignalZ()).thenReturn(spec.signalZ());
-                    doAnswer(call -> { reports.add(new int[]{call.getArgument(0),call.getArgument(1),call.getArgument(2),call.getArgument(3)}); return null; })
-                            .when(gyro).setFleetState(anyInt(),anyInt(),anyInt(),anyInt());
+                    // The participant contract runs the real block entity code on top of the stubbed inputs.
+                    when(gyro.powerScale()).thenCallRealMethod();
+                    when(gyro.stiffnessX()).thenCallRealMethod(); when(gyro.stiffnessZ()).thenCallRealMethod();
+                    when(gyro.authorityMultiplier()).thenReturn(spec.units());
+                    doAnswer(call -> {
+                        double units = call.getArgument(2);
+                        installedUnits.add(units);
+                        reports.add(new int[]{call.getArgument(0),call.getArgument(1),(int)units,call.getArgument(3)}); return null; })
+                            .when(gyro).setFleetState(anyInt(),anyInt(),anyDouble(),anyInt());
                     actors.add(gyro);
                 }
             }

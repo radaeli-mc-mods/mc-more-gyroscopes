@@ -1,34 +1,68 @@
 package com.radaeli.createmoregyroscopes;
 
+import com.radaeli.createmoregyroscopes.gyroscope.GyroVariant;
 import com.radaeli.createmoregyroscopes.gyroscope.GyroscopeBlock;
 import com.radaeli.createmoregyroscopes.gyroscope.GyroscopeBlockEntity;
+import com.radaeli.createmoregyroscopes.gyroscope.InlineGyroscopeBlock;
+import com.radaeli.createmoregyroscopes.gyroscope.MiniGyroscopeBlock;
 import com.radaeli.createmoregyroscopes.neoforge.CreateMoreGyroscopes;
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class GyroscopeRegistry {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(CreateMoreGyroscopes.MOD_ID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(CreateMoreGyroscopes.MOD_ID);
     public static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, CreateMoreGyroscopes.MOD_ID);
-    public static final net.neoforged.neoforge.registries.DeferredBlock<GyroscopeBlock> GYROSCOPE = BLOCKS.register("placeholder_gyroscope",
-            () -> new GyroscopeBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 6).sound(SoundType.METAL).noOcclusion().requiresCorrectToolForDrops()));
-    public static final net.neoforged.neoforge.registries.DeferredItem<BlockItem> GYROSCOPE_ITEM = ITEMS.register("placeholder_gyroscope",
-            () -> new BlockItem(GYROSCOPE.get(), new Item.Properties()));
-    public static final java.util.function.Supplier<BlockEntityType<GyroscopeBlockEntity>> GYROSCOPE_ENTITY = ENTITIES.register("gyroscope",
-            () -> BlockEntityType.Builder.of((pos, state) -> new GyroscopeBlockEntity(entityType(), pos, state), GYROSCOPE.get()).build(null));
+
+    public static final DeferredBlock<GyroscopeBlock> GYROSCOPE = block(GyroVariant.STANDARD, p -> new GyroscopeBlock(p, GyroVariant.STANDARD));
+    public static final DeferredBlock<GyroscopeBlock> SLAB_GYROSCOPE = block(GyroVariant.SLAB, p -> new GyroscopeBlock(p, GyroVariant.SLAB));
+    public static final DeferredBlock<InlineGyroscopeBlock> INLINE_GYROSCOPE = block(GyroVariant.INLINE, InlineGyroscopeBlock::new);
+    public static final DeferredBlock<MiniGyroscopeBlock> MINI_GYROSCOPE = block(GyroVariant.MINI, MiniGyroscopeBlock::new);
+
+    public static final DeferredItem<BlockItem> GYROSCOPE_ITEM = item(GYROSCOPE);
+    public static final DeferredItem<BlockItem> SLAB_GYROSCOPE_ITEM = item(SLAB_GYROSCOPE);
+    public static final DeferredItem<BlockItem> INLINE_GYROSCOPE_ITEM = item(INLINE_GYROSCOPE);
+    public static final DeferredItem<BlockItem> MINI_GYROSCOPE_ITEM = item(MINI_GYROSCOPE);
+
+    public static final Supplier<BlockEntityType<GyroscopeBlockEntity>> GYROSCOPE_ENTITY = ENTITIES.register("gyroscope",
+            () -> BlockEntityType.Builder.of((pos, state) -> new GyroscopeBlockEntity(entityType(), pos, state),
+                    blocks().stream().map(Supplier::get).toArray(Block[]::new)).build(null));
+
+    /** Every gyroscope block, in the order shown to players. */
+    public static List<DeferredBlock<? extends Block>> blocks() {
+        return List.of(GYROSCOPE, SLAB_GYROSCOPE, INLINE_GYROSCOPE, MINI_GYROSCOPE);
+    }
+    public static List<DeferredItem<BlockItem>> items() {
+        return List.of(GYROSCOPE_ITEM, SLAB_GYROSCOPE_ITEM, INLINE_GYROSCOPE_ITEM, MINI_GYROSCOPE_ITEM);
+    }
+
+    private static <T extends Block> DeferredBlock<T> block(GyroVariant variant, Function<BlockBehaviour.Properties, T> factory) {
+        return BLOCKS.register(variant.id, () -> factory.apply(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+                .strength(3, 6).sound(SoundType.METAL).noOcclusion().requiresCorrectToolForDrops()));
+    }
+    private static DeferredItem<BlockItem> item(DeferredBlock<? extends Block> block) {
+        return ITEMS.register(block.getId().getPath(), () -> new BlockItem(block.get(), new Item.Properties()));
+    }
     private static BlockEntityType<GyroscopeBlockEntity> entityType() { return GYROSCOPE_ENTITY.get(); }
+
     public static void register(IEventBus bus) {
         BLOCKS.register(bus); ITEMS.register(bus); ENTITIES.register(bus);
         bus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent event) -> {
-            if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) event.accept(GYROSCOPE_ITEM);
+            if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) items().forEach(event::accept);
         });
     }
     private GyroscopeRegistry() {}

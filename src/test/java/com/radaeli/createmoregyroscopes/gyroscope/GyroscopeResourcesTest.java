@@ -2,6 +2,8 @@ package com.radaeli.createmoregyroscopes.gyroscope;
 
 import com.google.gson.*;
 import com.radaeli.createmoregyroscopes.GyroscopeConfig;
+import com.radaeli.createmoregyroscopes.GyroscopeRegistry;
+import net.minecraft.world.level.block.state.BlockState;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import java.io.*;
 import java.util.*;
@@ -16,25 +18,69 @@ class GyroscopeResourcesTest {
             return JsonParser.parseReader(new InputStreamReader(stream,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
         }
     }
-    @Test void bothMountsEveryPartialModelLootRecipeMassAndMiningTagExist() throws Exception {
-        var states=json("assets/"+NS+"/blockstates/placeholder_gyroscope.json").getAsJsonObject("variants");
-        assertEquals(Set.of("facing=down","facing=up"),states.keySet());
-        assertEquals(180,states.getAsJsonObject("facing=up").get("x").getAsInt());
-        for(String model:List.of("base","flywheel","indicator")) {
-            var data=json("assets/"+NS+"/models/block/gyroscope/"+model+".json");
+    private static String blockstateKey(BlockState state) {
+        return state.getValues().entrySet().stream()
+                .map(e -> e.getKey().getName() + "=" + e.getValue().toString().toLowerCase(Locale.ROOT))
+                .sorted().collect(java.util.stream.Collectors.joining(","));
+    }
+    @Test void everyShapeHasStatesModelsLootRecipeMassAndMiningTag() throws Exception {
+        var masses=Map.of(GyroVariant.STANDARD,4.0,GyroVariant.SLAB,2.0,GyroVariant.INLINE,3.0,GyroVariant.MINI,1.0);
+        var mineable=json("data/minecraft/tags/block/mineable/pickaxe.json").getAsJsonArray("values").asList().stream().map(JsonElement::getAsString).collect(java.util.stream.Collectors.toSet());
+        for(var holder:GyroscopeRegistry.blocks()) {
+            var block=holder.get(); var variant=((GyroBlock)block).variant(); String name=variant.id; String id=NS+":"+name;
+            assertEquals(id,holder.getId().toString());
+            var states=json("assets/"+NS+"/blockstates/"+name+".json").getAsJsonObject("variants");
+            assertEquals(block.getStateDefinition().getPossibleStates().stream().map(GyroscopeResourcesTest::blockstateKey).collect(java.util.stream.Collectors.toSet()),states.keySet());
+            for(var state:states.entrySet()) assertEquals(NS+":block/"+name+"/base",state.getValue().getAsJsonObject().get("model").getAsString());
+            assertEquals(NS+":block/"+name+"/base",json("assets/"+NS+"/models/item/"+name+".json").get("parent").getAsString());
+            assertEquals(id,json("data/"+NS+"/loot_table/blocks/"+name+".json").getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject().get("name").getAsString());
+            assertEquals(id,json("data/"+NS+"/recipe/"+name+".json").getAsJsonObject("result").get("id").getAsString());
+            assertEquals(masses.get(variant),json("data/"+NS+"/physics_block_properties/"+name+".json").getAsJsonObject("properties").get("sable:mass").getAsDouble());
+            assertTrue(mineable.contains(id),id);
+        }
+    }
+    @Test void spinningMiniRotorNeverReachesItsBasePlateOnAWallMount() throws Exception {
+        // The rotor center sits 5 px from the mount face and the plate is 2 px thick.
+        double radius=0;
+        for(var element:json("assets/"+NS+"/models/block/mini_gyroscope/rotor.json").getAsJsonArray("elements")) {
+            var from=element.getAsJsonObject().getAsJsonArray("from"); var to=element.getAsJsonObject().getAsJsonArray("to");
+            double x=Math.max(Math.abs(from.get(0).getAsDouble()-8),Math.abs(to.get(0).getAsDouble()-8));
+            double z=Math.max(Math.abs(from.get(2).getAsDouble()-8),Math.abs(to.get(2).getAsDouble()-8));
+            radius=Math.max(radius,Math.hypot(x,z));
+        }
+        assertTrue(radius<=3,"Swept radius "+radius);
+    }
+    @Test void everyPartialModelExistsAndUsesNoUpstreamAssets() throws Exception {
+        for(String model:List.of("gyroscope/base","gyroscope/flywheel","gyroscope/indicator","gyroscope_slab/base","gyroscope_slab/rotor",
+                "inline_gyroscope/base","inline_gyroscope/rotor","mini_gyroscope/base","mini_gyroscope/rotor","mini_gyroscope/indicator")) {
+            var data=json("assets/"+NS+"/models/block/"+model+".json");
             assertFalse(data.getAsJsonArray("elements").isEmpty());
             for(var texture:data.getAsJsonObject("textures").entrySet()) assertTrue(texture.getValue().getAsString().startsWith("minecraft:"),"No upstream assets");
         }
-        assertEquals(NS+":block/gyroscope/base",json("assets/"+NS+"/models/item/placeholder_gyroscope.json").get("parent").getAsString());
-        assertEquals(NS+":placeholder_gyroscope",json("data/"+NS+"/loot_table/blocks/placeholder_gyroscope.json").getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject().get("name").getAsString());
-        assertEquals(NS+":placeholder_gyroscope",json("data/"+NS+"/recipe/placeholder_gyroscope.json").getAsJsonObject("result").get("id").getAsString());
-        assertEquals(4,json("data/"+NS+"/physics_block_properties/placeholder_gyroscope.json").getAsJsonObject("properties").get("sable:mass").getAsDouble());
-        assertTrue(json("data/minecraft/tags/block/mineable/pickaxe.json").getAsJsonArray("values").asList().stream().anyMatch(v->v.getAsString().equals(NS+":placeholder_gyroscope")));
     }
     @Test void allTooltipKeysHaveIndependentEnglishAndPortugueseTranslations() throws Exception {
         var en=json("assets/"+NS+"/lang/en_us.json"); var pt=json("assets/"+NS+"/lang/pt_br.json");
         assertEquals(en.keySet(),pt.keySet());
-        for(String suffix:List.of("header","status.off","status.unstable","status.underpowered","status.steady","status.level","stability","stability_dots","stiffness.x","stiffness.z","stiffness_indent","stiffness.x_dots","stiffness.z_dots")) assertTrue(en.has("tooltip."+NS+".gyroscope."+suffix),suffix);
+        for(String suffix:List.of("header","status.off","status.unstable","status.underpowered","status.steady","status.level","stability","stability_dots","stiffness.x","stiffness.z","stiffness_indent","stiffness.x_dots","stiffness.z_dots","units")) assertTrue(en.has("tooltip."+NS+".gyroscope."+suffix),suffix);
+        for(var variant:GyroVariant.values()) assertTrue(en.has("block."+NS+"."+variant.id),variant.id);
+    }
+    @Test void shapeMultipliersHaveDefaultsAndBounds() {
+        var config=CommentedConfig.inMemory(); GyroscopeConfig.SPEC.correct(config);
+        assertFalse(config.contains("gyroscope.standard"),"The standard gyroscope is the unit of measure");
+        for(var variant:List.of(GyroVariant.SLAB,GyroVariant.INLINE,GyroVariant.MINI)) {
+            var minima=Map.of("authorityMultiplier",0.01,"stressMultiplier",0.0);
+            for(var entry:minima.entrySet()) {
+                String key="gyroscope."+variant.configKey+"."+entry.getKey();
+                double expected=entry.getKey().startsWith("authority") ? variant.defaultAuthorityMultiplier : variant.defaultStressMultiplier;
+                assertEquals(expected,((Number)config.get(key)).doubleValue(),key);
+                config.set(key,entry.getValue()); assertTrue(GyroscopeConfig.SPEC.isCorrect(config),key+" minimum");
+                config.set(key,10.0); assertTrue(GyroscopeConfig.SPEC.isCorrect(config),key+" maximum");
+                config.set(key,11.0); assertFalse(GyroscopeConfig.SPEC.isCorrect(config),key+" too high");
+                GyroscopeConfig.SPEC.correct(config);
+                config.set(key,entry.getValue()-.01); assertFalse(GyroscopeConfig.SPEC.isCorrect(config),key+" too low");
+                GyroscopeConfig.SPEC.correct(config);
+            }
+        }
     }
     @Test void configurationDefaultsAndInvalidValueCorrectionMatchOriginalBounds() {
         var defaults=CommentedConfig.inMemory(); GyroscopeConfig.SPEC.correct(defaults);

@@ -66,14 +66,14 @@ public final class GyroscopeController {
          int capacityPercent = inertia <= 0.0 ? 0 : (int)Math.round(Math.min(1.0, fleet.totalCapacity() / inertia) * 100.0);
          if (fleet.totalCapacity() <= 0.0) {
             this.resetObserver();
-            pushFleetStateToBEs(subLevel, 0, capacityPercent, fleet.gyroCount(), gyrosNeeded);
+            pushFleetState(subLevel, 0, capacityPercent, fleet.installedUnits(), gyrosNeeded);
          } else if (massInvalid) {
             this.resetObserver();
          } else {
-            GyroscopeController.Gains gains = computeGains(inertia, fleet.totalCapacity(), fleet.meanRpmScale());
+            GyroscopeController.Gains gains = computeGains(inertia, fleet.totalCapacity(), fleet.meanPowerScale());
             if (gains.scale() <= 0.0) {
                this.resetObserver();
-               pushFleetStateToBEs(subLevel, 0, capacityPercent, fleet.gyroCount(), gyrosNeeded);
+               pushFleetState(subLevel, 0, capacityPercent, fleet.installedUnits(), gyrosNeeded);
             } else {
                Matrix3dc inertiaTensor = mass.getInertiaTensor();
                Matrix3dc inverseInertia = mass.getInverseInertiaTensor();
@@ -142,7 +142,7 @@ public final class GyroscopeController {
                   1.0, Math.sqrt(tiltX * tiltX + tiltZ * tiltZ + (omegaX * omegaX + omegaZ * omegaZ) / (omegaTarget * omegaTarget))
                );
                int reportedPercent = (int)Math.round((1.0 - phaseDistance) * 100.0);
-               pushFleetStateToBEs(subLevel, reportedPercent, capacityPercent, fleet.gyroCount(), gyrosNeeded);
+               pushFleetState(subLevel, reportedPercent, capacityPercent, fleet.installedUnits(), gyrosNeeded);
             }
          }
       }
@@ -153,10 +153,10 @@ public final class GyroscopeController {
       this.hasObservedTick = false;
    }
 
-   private static void pushFleetStateToBEs(ServerSubLevel subLevel, int stabilizedPercent, int capacityPercent, int gyroCount, int gyrosNeeded) {
+   private static void pushFleetState(ServerSubLevel subLevel, int stabilizedPercent, int capacityPercent, double installedUnits, int gyrosNeeded) {
       for (BlockEntitySubLevelActor actor : subLevel.getPlot().getBlockEntityActors()) {
-         if (actor instanceof GyroscopeBlockEntity gyro) {
-            gyro.setFleetState(stabilizedPercent, capacityPercent, gyroCount, gyrosNeeded);
+         if (actor instanceof GyroParticipant gyro) {
+            gyro.setFleetState(stabilizedPercent, capacityPercent, installedUnits, gyrosNeeded);
          }
       }
    }
@@ -168,27 +168,29 @@ public final class GyroscopeController {
 
    private static GyroscopeController.FleetState computeFleetState(ServerSubLevel subLevel) {
       double totalCapacity = 0.0;
-      double totalRpmScale = 0.0;
+      double weightedPower = 0.0;
       double weightedKX = 0.0;
       double weightedKZ = 0.0;
-      int gyroCount = 0;
+      double installedUnits = 0.0;
 
       for (BlockEntitySubLevelActor actor : subLevel.getPlot().getBlockEntityActors()) {
-         if (actor instanceof GyroscopeBlockEntity gyro) {
-            double rpmScale = gyro.currentRpmScale();
-            double authority = gyroAuthority(rpmScale);
+         if (actor instanceof GyroParticipant gyro) {
+            double power = gyro.powerScale();
+            double units = gyro.authorityMultiplier();
+            double authority = gyroAuthority(power, units);
             totalCapacity += authority;
-            totalRpmScale += rpmScale;
-            weightedKX += authority * (1.0 - gyro.getOwnSignalX() / 15.0);
-            weightedKZ += authority * (1.0 - gyro.getOwnSignalZ() / 15.0);
-            gyroCount++;
+            weightedPower += power * units;
+            weightedKX += authority * gyro.stiffnessX();
+            weightedKZ += authority * gyro.stiffnessZ();
+            installedUnits += units;
          }
       }
 
-      double meanRpmScale = gyroCount > 0 ? totalRpmScale / gyroCount : 0.0;
+      // Weighted by size, so a stopped small gyroscope cannot drag the fleet down as much as a large one.
+      double meanPowerScale = installedUnits > 0.0 ? weightedPower / installedUnits : 0.0;
       double kX = totalCapacity > 0.0 ? weightedKX / totalCapacity : 1.0;
       double kZ = totalCapacity > 0.0 ? weightedKZ / totalCapacity : 1.0;
-      return new GyroscopeController.FleetState(totalCapacity, meanRpmScale, kX, kZ, gyroCount);
+      return new GyroscopeController.FleetState(totalCapacity, meanPowerScale, kX, kZ, installedUnits);
    }
 
    private static GyroscopeController.Gains computeGains(double inertia, double totalCapacity, double meanRpmScale) {
@@ -200,8 +202,8 @@ public final class GyroscopeController {
       return new GyroscopeController.Gains(scale * kpFull, scale * kdFull, scale);
    }
 
-   private static double gyroAuthority(double rpmScale) {
-      return rpmScale * GyroscopeConfig.gyroscopeAuthorityPerUnit();
+   private static double gyroAuthority(double powerScale, double units) {
+      return powerScale * GyroscopeConfig.gyroscopeAuthorityPerUnit() * units;
    }
 
    private static double clampingFactor(Vector3dc currentVelocity, Vector3dc expectedVelocityChange) {
@@ -238,7 +240,7 @@ public final class GyroscopeController {
       INSTANCES.clear();
    }
 
-   private record FleetState(double totalCapacity, double meanRpmScale, double kX, double kZ, int gyroCount) {
+   private record FleetState(double totalCapacity, double meanPowerScale, double kX, double kZ, double installedUnits) {
    }
 
    private record Gains(double kp, double kd, double scale) {

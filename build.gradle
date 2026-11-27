@@ -91,7 +91,8 @@ neoForge {
     runs {
         client {
             client()
-            gameDirectory = project.file('runs/client')
+            gameDirectory = project.file(clientSmoke ? 'runs/client-smoke' : 'runs/client')
+            if (clientSmoke) programArguments.addAll('--width', '1600', '--height', '900')
         }
         server {
             server()
@@ -154,7 +155,7 @@ def verifyModJar = tasks.register('verifyModJar') {
             ['META-INF/neoforge.mods.toml', 'META-INF/licenses/Aeroworks-NOTICE.txt',
              'com/radaeli/createmoregyroscopes/gyroscope/GyroscopeController.class',
              'assets/create_more_gyroscopes/models/block/gyroscope/flywheel.json',
-             'data/create_more_gyroscopes/physics_block_properties/placeholder_gyroscope.json'].each {
+             'data/create_more_gyroscopes/physics_block_properties/gyroscope.json'].each {
                 if (!names.contains(it)) throw new GradleException("Missing production entry: ${it}")
             }
             if (names.any { it.startsWith('com/mred231/') || it.startsWith('assets/aeroworks/') || it.startsWith('research/') || it.endsWith('.jar') || it.contains('Test.class') }) {

@@ -9,7 +9,10 @@ import dev.ryanhcode.sable.api.block.BlockEntitySubLevelActor;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.List;
+import java.util.Locale;
 import net.createmod.catnip.animation.LerpedFloat;
 import net.createmod.catnip.animation.LerpedFloat.Chaser;
 import net.minecraft.ChatFormatting;
@@ -23,12 +26,13 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
-public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEntitySubLevelActor {
+public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEntitySubLevelActor, GyroParticipant {
    private static final float CHASE_RATE = 0.015625F;
    private static final float INDICATOR_CHASE_RATE = 0.15F;
    private static final int UNSTABLE_THRESHOLD = 50;
    private static final int LEVEL_THRESHOLD = 95;
    private static final int BAR_LENGTH = 18;
+   private static final double UNIT_TOLERANCE = 1.0E-6;
    private final LerpedFloat effectiveSpeed = LerpedFloat.linear();
    private final LerpedFloat indicatorX = LerpedFloat.linear();
    private final LerpedFloat indicatorZ = LerpedFloat.linear();
@@ -36,7 +40,7 @@ public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEnt
    private boolean effectiveSpeedInitialized = false;
    private byte stabilizedPercent;
    private byte capacityPercent;
-   private int gyroCount;
+   private double installedUnits;
    private int gyrosNeeded;
    private byte ownSignalX;
    private byte ownSignalZ;
@@ -73,13 +77,38 @@ public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEnt
       return this.indicatorZ.getValue(partialTicks);
    }
 
-   public void setFleetState(int stabilized, int capacity, int count, int needed) {
+   public GyroVariant variant() {
+      return ((GyroBlock)this.getBlockState().getBlock()).variant();
+   }
+
+   @Override
+   public double powerScale() {
+      return this.currentRpmScale();
+   }
+
+   @Override
+   public double authorityMultiplier() {
+      return this.variant().authorityMultiplier();
+   }
+
+   @Override
+   public double stiffnessX() {
+      return 1.0 - this.getOwnSignalX() / 15.0;
+   }
+
+   @Override
+   public double stiffnessZ() {
+      return 1.0 - this.getOwnSignalZ() / 15.0;
+   }
+
+   @Override
+   public void setFleetState(int stabilized, int capacity, double units, int needed) {
       byte clampedStability = (byte)Math.max(0, Math.min(100, stabilized));
       byte clampedCapacity = (byte)Math.max(0, Math.min(100, capacity));
-      if (clampedStability != this.stabilizedPercent || clampedCapacity != this.capacityPercent || count != this.gyroCount || needed != this.gyrosNeeded) {
+      if (clampedStability != this.stabilizedPercent || clampedCapacity != this.capacityPercent || units != this.installedUnits || needed != this.gyrosNeeded) {
          this.stabilizedPercent = clampedStability;
          this.capacityPercent = clampedCapacity;
-         this.gyroCount = count;
+         this.installedUnits = units;
          this.gyrosNeeded = needed;
          this.sendData();
       }
@@ -90,6 +119,9 @@ public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEnt
    }
 
    protected AABB createRenderBoundingBox() {
+      if (this.variant() != GyroVariant.STANDARD) {
+         return new AABB(this.worldPosition);
+      }
       return new AABB(
          this.worldPosition.getX() - 1,
          this.worldPosition.getY(),
@@ -109,7 +141,7 @@ public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEnt
          this.effectiveSpeed.chase(this.getSpeed(), 0.015625, Chaser.EXP);
          this.stabilizedPercent = compound.getByte("StabilizedPercent");
          this.capacityPercent = compound.getByte("CapacityPercent");
-         this.gyroCount = compound.getInt("GyroCount");
+         this.installedUnits = compound.getDouble("InstalledUnits");
          this.gyrosNeeded = compound.getInt("GyrosNeeded");
          this.ownSignalX = compound.getByte("OwnSignalX");
          this.ownSignalZ = compound.getByte("OwnSignalZ");
@@ -121,7 +153,7 @@ public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEnt
       if (clientPacket) {
          compound.putByte("StabilizedPercent", this.stabilizedPercent);
          compound.putByte("CapacityPercent", this.capacityPercent);
-         compound.putInt("GyroCount", this.gyroCount);
+         compound.putDouble("InstalledUnits", this.installedUnits);
          compound.putInt("GyrosNeeded", this.gyrosNeeded);
          compound.putByte("OwnSignalX", this.ownSignalX);
          compound.putByte("OwnSignalZ", this.ownSignalZ);
@@ -149,12 +181,8 @@ public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEnt
             this.indicatorX.tickChaser();
             this.indicatorZ.tickChaser();
          } else {
-            byte newX = (byte)Math.max(
-               this.level.getSignal(this.worldPosition.east(), Direction.EAST), this.level.getSignal(this.worldPosition.west(), Direction.WEST)
-            );
-            byte newZ = (byte)Math.max(
-               this.level.getSignal(this.worldPosition.north(), Direction.NORTH), this.level.getSignal(this.worldPosition.south(), Direction.SOUTH)
-            );
+            byte newX = (byte)Math.max(this.signalFrom(Direction.EAST), this.signalFrom(Direction.WEST));
+            byte newZ = (byte)Math.max(this.signalFrom(Direction.NORTH), this.signalFrom(Direction.SOUTH));
             if (newX != this.ownSignalX || newZ != this.ownSignalZ) {
                this.ownSignalX = newX;
                this.ownSignalZ = newZ;
@@ -162,6 +190,14 @@ public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEnt
             }
          }
       }
+   }
+
+   private int signalFrom(Direction side) {
+      BlockState state = this.getBlockState();
+      if (!((GyroBlock)state.getBlock()).readsSignalFrom(state, side)) {
+         return 0;
+      }
+      return this.level.getSignal(this.worldPosition.relative(side), side);
    }
 
    public void sable$physicsTick(ServerSubLevel subLevel, RigidBodyHandle handle, double timeStep) {
@@ -174,7 +210,7 @@ public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEnt
       if (this.level != null && !this.level.isClientSide) {
          if (Sable.HELPER.getContaining(this) instanceof ServerSubLevel server) {
             for (BlockEntitySubLevelActor actor : server.getPlot().getBlockEntityActors()) {
-               if (actor != this && actor instanceof GyroscopeBlockEntity) {
+               if (actor != this && actor instanceof GyroParticipant) {
                   return;
                }
             }
@@ -186,7 +222,7 @@ public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEnt
 
    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
       int stability = this.getStabilizedPercent();
-      boolean underpowered = this.gyroCount < this.gyrosNeeded;
+      boolean underpowered = this.installedUnits + UNIT_TOLERANCE < this.gyrosNeeded;
       GyroscopeBlockEntity.StatusTier tier = GyroscopeBlockEntity.StatusTier.of(stability, this.effectiveSpeed.getValue() == 0.0F, underpowered);
       Component stateWord = Component.translatable(tier.langKey, new Object[]{Byte.toUnsignedInt(this.capacityPercent)}).withStyle(tier.color);
       tooltip.add(
@@ -211,9 +247,21 @@ public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEnt
          tooltip.add(axisLine("tooltip.create_more_gyroscopes.gyroscope.stiffness.z", sigZ, ChatFormatting.BLUE));
       }
 
+      if (this.gyrosNeeded > 0) {
+         Object[] units = new Object[]{formatUnits(this.installedUnits), this.gyrosNeeded};
+         tooltip.add(
+            Component.literal("     ")
+               .append(Component.translatable("tooltip.create_more_gyroscopes.gyroscope.units", units).withStyle(ChatFormatting.GRAY))
+         );
+      }
+
       tooltip.add(Component.empty());
       super.addToGoggleTooltip(tooltip, isPlayerSneaking);
       return true;
+   }
+
+   private static String formatUnits(double units) {
+      return new DecimalFormat("0.##", DecimalFormatSymbols.getInstance(Locale.ROOT)).format(units);
    }
 
    private static Component axisLine(String labelKey, int signal, ChatFormatting color) {

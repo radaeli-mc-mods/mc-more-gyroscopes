@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "create_more_gyroscopes:placeholder_gyroscope"
+    "create_more_gyroscopes:gyroscope",
+    "create_more_gyroscopes:gyroscope_slab",
+    "create_more_gyroscopes:inline_gyroscope",
+    "create_more_gyroscopes:mini_gyroscope"
   ]
 }

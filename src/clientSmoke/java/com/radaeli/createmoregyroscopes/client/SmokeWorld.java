@@ -1,0 +1,237 @@
+package com.radaeli.createmoregyroscopes.client;
+
+import com.radaeli.createmoregyroscopes.GyroscopeRegistry;
+import com.radaeli.createmoregyroscopes.gyroscope.*;
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
+import dev.ryanhcode.sable.companion.math.BoundingBox3i;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
+
+/** In-world part of the client smoke check. */
+final class SmokeWorld {
+    private static final int Y = -56;
+    private static final double TILT = Math.toRadians(30);
+    private record Placed(String name, BlockPos pos, BlockState state, BlockPos downstream) {}
+    private static final List<Placed> ROW = new ArrayList<>();
+    private static ServerSubLevel powered, control;
+    private static int ticks;
+
+    static void create(Minecraft mc) {
+        var settings = new LevelSettings("gyro-smoke", GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
+                new GameRules(), WorldDataConfiguration.DEFAULT);
+        mc.createWorldOpenFlows().createFreshLevel("gyro-smoke", settings, new WorldOptions(1L, false, false),
+                registries -> registries.registryOrThrow(Registries.WORLD_PRESET)
+                        .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                mc.screen);
+    }
+
+    static void tick(Minecraft mc) throws Exception {
+        var server = mc.getSingleplayerServer();
+        if (server == null || mc.level == null || mc.player == null) return;
+        ticks++;
+        if (ticks == 60) run(server, SmokeWorld::buildRow);
+        if (ticks == 70) run(server, SmokeWorld::buildShips);
+        // Hold both ships level and high up while the flywheels spin up.
+        if (ticks > 75 && ticks < 300 && ticks % 5 == 0) run(server, level -> { hold(level, powered, 60, 0); hold(level, control, 90, 0); });
+        if (ticks == 200) run(server, SmokeWorld::checkKinetics);
+        view(mc, server, 210, 5.0, -56.0, 4.6, 22);
+        shot(mc, 250, "standard-and-slab.png");
+        view(mc, server, 255, 16.5, -56.0, 4.2, 22);
+        shot(mc, 290, "inline.png");
+        if (ticks == 300) run(server, level -> { hold(level, powered, 60, TILT); hold(level, control, 90, TILT); });
+        view(mc, server, 305, 3.8, -56.0, 16.2, 24);
+        shot(mc, 345, "mini-a.png");
+        if (ticks == 380) run(server, SmokeWorld::checkPhysics);
+        view(mc, server, 385, 12.8, -56.0, 16.2, 24);
+        shot(mc, 425, "mini-b.png");
+        if (ticks == 430) {
+            mc.options.hideGui = false;
+            run(server, level -> {
+                var player = level.getServer().getPlayerList().getPlayers().getFirst();
+                player.getInventory().clearContent();
+                var items = GyroscopeRegistry.items();
+                for (int i = 0; i < items.size(); i++) player.getInventory().setItem(i, new ItemStack(items.get(i).get()));
+                player.inventoryMenu.broadcastChanges();
+                player.teleportTo(level, 4.5, -54, 8, 180, -20);
+            });
+        }
+        shot(mc, 470, "items.png");
+        if (ticks == 490) ClientSmokeCheck.finish(mc);
+        if (ticks > 1200) throw new IllegalStateException("Gyroscope client smoke timed out");
+    }
+
+    private interface ServerStep { void run(ServerLevel level) throws Exception; }
+
+    private static void run(MinecraftServer server, ServerStep step) {
+        // join() rethrows server-side failures on the client thread so the run fails loudly.
+        server.submit(() -> {
+            try {
+                step.run(server.overworld());
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }).join();
+    }
+
+    private static void view(Minecraft mc, MinecraftServer server, int at, double x, double y, double z, float pitch) {
+        if (ticks != at) return;
+        mc.options.hideGui = true;
+        run(server, level -> {
+            var player = server.getPlayerList().getPlayers().getFirst();
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            player.teleportTo(level, x, y, z, 180, pitch);
+        });
+    }
+
+    private static void shot(Minecraft mc, int at, String name) {
+        if (ticks != at) return;
+        Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), message -> {});
+    }
+
+    private static void motor(ServerLevel level, BlockPos pos, Direction facing) {
+        level.setBlock(pos, AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(BlockStateProperties.FACING, facing), 3);
+        BlockEntityBehaviour.get(level, pos, ScrollValueBehaviour.TYPE).setValue(256);
+    }
+
+    private static void place(ServerLevel level, String name, BlockPos pos, BlockState state, Direction shaftSide, boolean through) {
+        level.setBlock(pos, state, 3);
+        motor(level, pos.relative(shaftSide), shaftSide.getOpposite());
+        BlockPos downstream = null;
+        if (through) {
+            downstream = pos.relative(shaftSide.getOpposite());
+            level.setBlock(downstream, AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS, shaftSide.getAxis()), 3);
+        }
+        ROW.add(new Placed(name, pos, state, downstream));
+    }
+
+    private static void buildRow(ServerLevel level) {
+        level.setDayTime(6000);
+        level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+        var standard = GyroscopeRegistry.GYROSCOPE.get().defaultBlockState();
+        var slab = GyroscopeRegistry.SLAB_GYROSCOPE.get().defaultBlockState();
+        int x = 0;
+        for (var base : List.of(standard, slab)) {
+            for (var facing : new Direction[]{Direction.DOWN, Direction.UP}) {
+                place(level, base.getBlock().getDescriptionId() + " " + facing, new BlockPos(x, Y, 0),
+                        base.setValue(GyroscopeBlock.FACING, facing), facing, false);
+                x += 3;
+            }
+        }
+        level.setBlock(new BlockPos(7, Y, 0), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+        for (var axis : Direction.Axis.values()) {
+            var side = Direction.fromAxisAndDirection(axis, Direction.AxisDirection.NEGATIVE);
+            place(level, "inline " + axis, new BlockPos(x + 1, Y, 0),
+                    GyroscopeRegistry.INLINE_GYROSCOPE.get().defaultBlockState().setValue(InlineGyroscopeBlock.AXIS, axis), side, true);
+            x += 3;
+        }
+        x = 0;
+        for (var facing : Direction.values()) {
+            place(level, "mini " + facing, new BlockPos(x, Y, 12),
+                    GyroscopeRegistry.MINI_GYROSCOPE.get().defaultBlockState().setValue(MiniGyroscopeBlock.FACING, facing), facing, false);
+            x += 3;
+        }
+    }
+
+    private static void checkKinetics(ServerLevel level) {
+        for (var placed : ROW) {
+            var gyro = (KineticBlockEntity) level.getBlockEntity(placed.pos());
+            ClientSmokeCheck.require(gyro != null && Math.abs(gyro.getSpeed()) == 256, "powered " + placed.name());
+            if (placed.downstream() != null) {
+                var shaft = (KineticBlockEntity) level.getBlockEntity(placed.downstream());
+                ClientSmokeCheck.require(shaft != null && shaft.getSpeed() == gyro.getSpeed(), "passthrough " + placed.name());
+            }
+        }
+        ClientSmokeCheck.checks.add("kinetics: " + ROW.size() + " placements at 256 RPM, inline passthrough on X, Y and Z");
+    }
+
+    /** A 3x3 platform with one gyroscope of each shape on its corners, powered or not. */
+    private static ServerSubLevel ship(ServerLevel level, int originX, boolean power) {
+        var origin = new BlockPos(originX, -40, 0);
+        var blocks = new ArrayList<BlockPos>();
+        var corners = new BlockPos[]{origin, origin.offset(2, 0, 0), origin.offset(0, 0, 2), origin.offset(2, 0, 2)};
+        var gyros = List.of(
+                GyroscopeRegistry.GYROSCOPE.get().defaultBlockState(),
+                GyroscopeRegistry.SLAB_GYROSCOPE.get().defaultBlockState(),
+                GyroscopeRegistry.INLINE_GYROSCOPE.get().defaultBlockState().setValue(InlineGyroscopeBlock.AXIS, Direction.Axis.Y),
+                GyroscopeRegistry.MINI_GYROSCOPE.get().defaultBlockState());
+        for (int dx = 0; dx < 3; dx++) {
+            for (int dz = 0; dz < 3; dz++) {
+                var pos = origin.offset(dx, 0, dz);
+                level.setBlock(pos, AllBlocks.ANDESITE_CASING.getDefaultState(), 3);
+                blocks.add(pos);
+            }
+        }
+        for (int i = 0; i < corners.length; i++) {
+            if (power) motor(level, corners[i], Direction.UP);
+            level.setBlock(corners[i].above(), gyros.get(i), 3);
+            blocks.add(corners[i].above());
+        }
+        var bounds = new BoundingBox3i(originX, -40, 0, originX + 2, -39, 2);
+        return SubLevelAssemblyHelper.assembleBlocks(level, origin, blocks, bounds);
+    }
+
+    private static void buildShips(ServerLevel level) {
+        powered = ship(level, 40, true);
+        control = ship(level, 52, false);
+    }
+
+    private static void hold(ServerLevel level, ServerSubLevel ship, double x, double tiltAboutX) {
+        var handle = RigidBodyHandle.of(ship);
+        // Sable 2.0.5 teleport reads the quaternion with z and w swapped, observed in the pose it reports back.
+        var wanted = new Quaterniond().rotationX(tiltAboutX);
+        handle.teleport(new Vector3d(x, 220, 0), new Quaterniond(wanted.x, wanted.y, wanted.w, wanted.z));
+        handle.addLinearAndAngularVelocity(handle.getLinearVelocity(new Vector3d()).negate(), handle.getAngularVelocity(new Vector3d()).negate());
+    }
+
+    private static double tiltDegrees(ServerSubLevel ship) {
+        var up = ship.logicalPose().orientation().transform(new Vector3d(0, 1, 0));
+        return Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, up.y))));
+    }
+
+    private static void checkPhysics(ServerLevel level) {
+        double stabilized = tiltDegrees(powered), unpowered = tiltDegrees(control);
+        int found = 0;
+        double units = 0;
+        for (var actor : powered.getPlot().getBlockEntityActors()) {
+            if (actor instanceof GyroscopeBlockEntity gyro) {
+                found++;
+                CompoundTag packet = gyro.writeClient(new CompoundTag(), level.registryAccess());
+                units = packet.getDouble("InstalledUnits");
+            }
+        }
+        String result = "physics: powered tilt %.2f deg, unpowered control %.2f deg after 4 s from 30 deg; %d gyroscopes, %.2f units"
+                .formatted(stabilized, unpowered, found, units);
+        ClientSmokeCheck.require(found == 4 && units == 2.5 && stabilized < 5 && unpowered > 20, result);
+        ClientSmokeCheck.checks.add(result);
+    }
+
+    private SmokeWorld() {}
+}

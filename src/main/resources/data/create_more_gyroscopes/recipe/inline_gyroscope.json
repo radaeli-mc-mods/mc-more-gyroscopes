@@ -2,9 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    " I ",
+    " S ",
     "ICI",
-    " R "
+    " S "
   ],
   "key": {
     "I": {
@@ -13,12 +13,12 @@
     "C": {
       "item": "minecraft:compass"
     },
-    "R": {
-      "item": "minecraft:redstone"
+    "S": {
+      "item": "create:shaft"
     }
   },
   "result": {
-    "id": "create_more_gyroscopes:placeholder_gyroscope",
+    "id": "create_more_gyroscopes:inline_gyroscope",
     "count": 1
   }
 }

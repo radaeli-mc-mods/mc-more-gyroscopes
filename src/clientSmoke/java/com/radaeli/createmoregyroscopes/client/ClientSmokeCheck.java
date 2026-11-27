@@ -1,47 +1,102 @@
 package com.radaeli.createmoregyroscopes.client;
 
+import com.radaeli.createmoregyroscopes.neoforge.CreateMoreGyroscopes;
 import com.radaeli.createmoregyroscopes.GyroscopeRegistry;
 import com.radaeli.createmoregyroscopes.gyroscope.*;
-import com.radaeli.createmoregyroscopes.neoforge.CreateMoreGyroscopes;
 import com.simibubi.create.foundation.item.render.CustomRenderedItemModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import java.nio.file.*;
+import java.util.ArrayList;
+import java.util.List;
 import org.slf4j.LoggerFactory;
 
-/** Compiled only with -PclientSmokeTest; checks real client registrations after model baking. */
+/**
+ * Compiled only with -PclientSmokeTest. Checks client registrations after model baking, then builds an
+ * isolated flat world to check kinetics, sublevel stabilization and rendering of every gyroscope shape.
+ */
 @EventBusSubscriber(modid=CreateMoreGyroscopes.MOD_ID,value=Dist.CLIENT)
 public final class ClientSmokeCheck {
-    private static boolean finished;
+    static final List<String> checks=new ArrayList<>();
+    private static boolean started;
+
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) throws Exception {
         var mc=Minecraft.getInstance();
-        if(finished || !(mc.screen instanceof TitleScreen) || mc.getOverlay()!=null) return;
-        finished=true;
+        if(started) { SmokeWorld.tick(mc); return; }
+        if(!(mc.screen instanceof TitleScreen) || mc.getOverlay()!=null) return;
+        started=true;
+        checkRegistrations(mc);
+        SmokeWorld.create(mc);
+    }
+
+    private static void checkRegistrations(Minecraft mc) {
         var missing=mc.getModelManager().getMissingModel();
-        var block=GyroscopeRegistry.GYROSCOPE.get();
-        for(var state:block.getStateDefinition().getPossibleStates()) {
-            require(mc.getBlockRenderer().getBlockModel(state)!=missing,"block model "+state);
+        for(var holder:GyroscopeRegistry.blocks()) {
+            var block=holder.get();
+            var variant=((GyroBlock)block).variant();
+            for(var state:block.getStateDefinition().getPossibleStates()) {
+                var model=mc.getBlockRenderer().getBlockModel(state);
+                require(model!=missing,"block model "+state);
+                // Baked geometry must occupy the same box as the block, which proves the blockstate rotations.
+                var expected=state.getCollisionShape(mc.level,BlockPos.ZERO,CollisionContext.empty()).bounds();
+                var actual=bakedBounds(mc,state);
+                require(close(expected,actual),"baked bounds "+state+" expected "+expected+" got "+actual);
+                var be=new GyroscopeBlockEntity(GyroscopeRegistry.GYROSCOPE_ENTITY.get(),BlockPos.ZERO,state);
+                require(mc.getBlockEntityRenderDispatcher().getRenderer(be) instanceof GyroscopeRenderer,"block renderer "+state);
+            }
+            var stack=new ItemStack(block);
+            require(mc.getItemRenderer().getModel(stack,null,null,0) instanceof CustomRenderedItemModel,"custom item model "+variant);
+            require(IClientItemExtensions.of(stack).getCustomRenderer() instanceof GyroscopeItemRenderer,"item renderer "+variant);
+            for(var partial:new dev.engine_room.flywheel.lib.model.baked.PartialModel[]{GyroscopePartialModels.rotor(variant),GyroscopePartialModels.indicator(variant)}) {
+                require(partial.get()!=missing,"partial model "+variant);
+                require(!partial.get().getQuads(null,null,RandomSource.create()).isEmpty(),"partial geometry "+variant);
+            }
+            checks.add(variant.id+": states, baked bounds, renderers, item and partial models");
         }
-        var be=new GyroscopeBlockEntity(GyroscopeRegistry.GYROSCOPE_ENTITY.get(),BlockPos.ZERO,block.defaultBlockState());
-        require(mc.getBlockEntityRenderDispatcher().getRenderer(be) instanceof GyroscopeRenderer,"block renderer");
-        var stack=new ItemStack(GyroscopeRegistry.GYROSCOPE_ITEM.get());
-        require(mc.getItemRenderer().getModel(stack,null,null,0) instanceof CustomRenderedItemModel,"custom baked item model");
-        require(IClientItemExtensions.of(stack).getCustomRenderer() instanceof GyroscopeItemRenderer,"item renderer");
-        for(var partial:new dev.engine_room.flywheel.lib.model.baked.PartialModel[]{GyroscopePartialModels.GYROSCOPE_FLYWHEEL,GyroscopePartialModels.GYROSCOPE_INDICATOR}) {
-            require(partial.get()!=missing,"partial model");
-            require(!partial.get().getQuads(null,null,RandomSource.create()).isEmpty(),"partial geometry");
+    }
+
+    private static AABB bakedBounds(Minecraft mc,BlockState state) {
+        var model=mc.getBlockRenderer().getBlockModel(state);
+        double[] min={9,9,9}, max={-9,-9,-9};
+        var sides=new ArrayList<net.minecraft.core.Direction>(List.of(net.minecraft.core.Direction.values()));
+        sides.add(null);
+        for(var side:sides) {
+            for(var quad:model.getQuads(state,side,RandomSource.create())) {
+                int[] data=quad.getVertices();
+                for(int vertex=0;vertex<4;vertex++) for(int axis=0;axis<3;axis++) {
+                    float value=Float.intBitsToFloat(data[vertex*8+axis]);
+                    min[axis]=Math.min(min[axis],value); max[axis]=Math.max(max[axis],value);
+                }
+            }
         }
-        Files.writeString(Path.of("gyroscope-client-smoke.json"),"{\"status\":\"passed\",\"checks\":[\"title screen\",\"both mounts baked\",\"block renderer\",\"item model\",\"item renderer\",\"flywheel geometry\",\"indicator geometry\"]}\n");
-        LoggerFactory.getLogger(CreateMoreGyroscopes.MOD_ID).info("GYROSCOPE_CLIENT_SMOKE_PASSED: title screen, block mounts, renderers, item and both partial models");
+        return new AABB(min[0],min[1],min[2],max[0],max[1],max[2]);
+    }
+
+    private static boolean close(AABB a,AABB b) {
+        double e=1e-4;
+        return Math.abs(a.minX-b.minX)<e&&Math.abs(a.minY-b.minY)<e&&Math.abs(a.minZ-b.minZ)<e
+                &&Math.abs(a.maxX-b.maxX)<e&&Math.abs(a.maxY-b.maxY)<e&&Math.abs(a.maxZ-b.maxZ)<e;
+    }
+
+    static void finish(Minecraft mc) throws Exception {
+        var json=new com.google.gson.JsonObject();
+        json.addProperty("status","passed");
+        var list=new com.google.gson.JsonArray(); checks.forEach(list::add); json.add("checks",list);
+        Files.writeString(Path.of("gyroscope-client-smoke.json"),new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(json));
+        LoggerFactory.getLogger(CreateMoreGyroscopes.MOD_ID).info("GYROSCOPE_CLIENT_SMOKE_PASSED: {}",checks);
         mc.stop();
     }
-    private static void require(boolean condition,String check) { if(!condition) throw new IllegalStateException("Gyroscope client smoke failed: "+check); }
+
+    static void require(boolean condition,String check) { if(!condition) throw new IllegalStateException("Gyroscope client smoke failed: "+check); }
 }

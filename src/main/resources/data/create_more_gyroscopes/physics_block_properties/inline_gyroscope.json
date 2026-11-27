@@ -1,0 +1,6 @@
+{
+  "selector": "create_more_gyroscopes:inline_gyroscope",
+  "properties": {
+    "sable:mass": 3.0
+  }
+}

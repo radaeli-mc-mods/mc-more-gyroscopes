@@ -1,0 +1,6 @@
+{
+  "selector": "create_more_gyroscopes:gyroscope_slab",
+  "properties": {
+    "sable:mass": 2.0
+  }
+}

@@ -20,14 +20,19 @@ import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public class GyroscopeBlock extends KineticBlock implements IBE<GyroscopeBlockEntity> {
+public class GyroscopeBlock extends KineticBlock implements IBE<GyroscopeBlockEntity>, GyroBlock {
    public static final EnumProperty<Direction> FACING = EnumProperty.create("facing", Direction.class, new Direction[]{Direction.UP, Direction.DOWN});
    private static final VoxelShape OUTLINE = box(0.0, 0.0, 0.0, 16.0, 16.0, 16.0);
    private static final VoxelShape COLLISION_DOWN = box(0.0, 0.0, 0.0, 16.0, 9.0, 16.0);
    private static final VoxelShape COLLISION_UP = box(0.0, 7.0, 0.0, 16.0, 16.0, 16.0);
 
-   public GyroscopeBlock(Properties properties) {
+   private static final VoxelShape SLAB_DOWN = box(0.0, 0.0, 0.0, 16.0, 8.0, 16.0);
+   private static final VoxelShape SLAB_UP = box(0.0, 8.0, 0.0, 16.0, 16.0, 16.0);
+   private final GyroVariant variant;
+
+   public GyroscopeBlock(Properties properties, GyroVariant variant) {
       super(properties);
+      this.variant = variant;
       this.registerDefaultState((BlockState)this.defaultBlockState().setValue(FACING, Direction.DOWN));
    }
 
@@ -43,11 +48,28 @@ public class GyroscopeBlock extends KineticBlock implements IBE<GyroscopeBlockEn
    }
 
    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-      return OUTLINE;
+      return this.variant == GyroVariant.SLAB ? slabShape(state) : OUTLINE;
    }
 
    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+      if (this.variant == GyroVariant.SLAB) {
+         return slabShape(state);
+      }
       return state.getValue(FACING) == Direction.DOWN ? COLLISION_DOWN : COLLISION_UP;
+   }
+
+   private static VoxelShape slabShape(BlockState state) {
+      return state.getValue(FACING) == Direction.DOWN ? SLAB_DOWN : SLAB_UP;
+   }
+
+   @Override
+   public GyroVariant variant() {
+      return this.variant;
+   }
+
+   @Override
+   public Direction mountDirection(BlockState state) {
+      return state.getValue(FACING);
    }
 
    public Axis getRotationAxis(BlockState state) {

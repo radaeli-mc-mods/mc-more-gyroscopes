@@ -7,7 +7,6 @@ import com.simibubi.create.foundation.item.render.CustomRenderedItemModel;
 import dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.resources.model.ModelResourceLocation;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -16,6 +15,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.registries.DeferredItem;
 
 @EventBusSubscriber(modid = CreateMoreGyroscopes.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class GyroscopeClient {
@@ -32,15 +32,18 @@ public final class GyroscopeClient {
     @SubscribeEvent
     public static void extensions(RegisterClientExtensionsEvent event) {
         var renderer = new GyroscopeItemRenderer();
-        event.registerItem(new IClientItemExtensions() {
+        var extension = new IClientItemExtensions() {
             @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { return renderer; }
-        }, GyroscopeRegistry.GYROSCOPE_ITEM.get());
+        };
+        GyroscopeRegistry.items().forEach(item -> event.registerItem(extension, item.get()));
     }
     @SubscribeEvent
     public static void models(ModelEvent.ModifyBakingResult event) {
-        var key = new ModelResourceLocation(ResourceLocation.fromNamespaceAndPath(CreateMoreGyroscopes.MOD_ID, "placeholder_gyroscope"), "inventory");
-        var original = event.getModels().get(key);
-        if (original != null) event.getModels().put(key, new CustomRenderedItemModel(original));
+        for (DeferredItem<?> item : GyroscopeRegistry.items()) {
+            var key = ModelResourceLocation.inventory(item.getId());
+            var original = event.getModels().get(key);
+            if (original != null) event.getModels().put(key, new CustomRenderedItemModel(original));
+        }
     }
     private GyroscopeClient() {}
 }

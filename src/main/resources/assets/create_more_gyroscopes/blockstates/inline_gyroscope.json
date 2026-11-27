@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "create_more_gyroscopes:block/inline_gyroscope/base",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "create_more_gyroscopes:block/inline_gyroscope/base"
+    },
+    "axis=z": {
+      "model": "create_more_gyroscopes:block/inline_gyroscope/base",
+      "x": 90
+    }
+  }
+}

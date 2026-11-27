@@ -5,26 +5,23 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.radaeli.createmoregyroscopes.client.GyroscopePartialModels;
 import com.simibubi.create.AllPartialModels;
+import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 import dev.engine_room.flywheel.api.visualization.VisualizationManager;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import net.createmod.catnip.render.CachedBuffers;
-import net.createmod.catnip.render.SuperByteBuffer;
 import net.createmod.catnip.theme.Color;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
+import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 public class GyroscopeRenderer extends SafeBlockEntityRenderer<GyroscopeBlockEntity> {
-   private static final float FLYWHEEL_LIFT = 0.61875F;
-   private static final float FLYWHEEL_HEIGHT = 0.375F;
-   private static final float FLYWHEEL_LIFT_INVERTED = 0.006250024F;
-   private static final float SHAFT_DROP = 0.0F;
    private static final int REDSTONE_OFF = -11140863;
    private static final int REDSTONE_ON = -3342336;
 
@@ -35,57 +32,64 @@ public class GyroscopeRenderer extends SafeBlockEntityRenderer<GyroscopeBlockEnt
       renderRedstoneStrips(be, partialTicks, ms, buffer, light);
       if (!VisualizationManager.supportsVisualization(be.getLevel())) {
          VertexConsumer vb = buffer.getBuffer(RenderType.cutout());
+         BlockState state = be.getBlockState();
+         GyroVariant variant = be.variant();
+         Direction mount = ((GyroBlock)state.getBlock()).mountDirection(state);
          float flywheelSpeed = be.effectiveSpeedAt(partialTicks) * 3.0F / 10.0F;
          float flywheelAngle = be.getAngle() + flywheelSpeed * partialTicks;
-         float shaftAngle = (float)Math.toDegrees(KineticBlockEntityRenderer.getAngleForBe(be, be.getBlockPos(), Axis.Y));
+         float shaftAngle = KineticBlockEntityRenderer.getAngleForBe(be, be.getBlockPos(), ((IRotate)state.getBlock()).getRotationAxis(state));
          ClientSubLevel subLevel = Sable.HELPER.getContainingClient(be);
-         Quaternionf comp = subLevel != null ? new Quaternionf(subLevel.renderPose(partialTicks).orientation()).invert() : null;
-         boolean inverted = be.getBlockState().getValue(GyroscopeBlock.FACING) == Direction.UP;
-         float flywheelLift = inverted ? 0.006250024F : 0.61875F;
-         float shaftXDeg = inverted ? -90.0F : 90.0F;
-         float shaftAngleSigned = inverted ? shaftAngle : -shaftAngle;
+         Quaternionf comp = subLevel != null && GyroscopePose.isGimballed(variant)
+            ? new Quaternionf(subLevel.renderPose(partialTicks).orientation()).invert()
+            : null;
+         Vector3f offset = GyroscopePose.rotorOffset(variant, mount);
+         Quaternionf spin = GyroscopePose.rotorSpin(variant, state, (float)Math.toRadians(flywheelAngle), shaftAngle, new Quaternionf());
          ms.pushPose();
          if (comp != null) {
-            ms.translate(0.5F, 0.5F, 0.5F);
+            Vector3f pivot = GyroscopePose.compensationPivot(variant, mount);
+            ms.translate(pivot.x, pivot.y, pivot.z);
             ms.mulPose(comp);
-            ms.translate(-0.5F, -0.5F, -0.5F);
+            ms.translate(-pivot.x, -pivot.y, -pivot.z);
          }
 
-         ((SuperByteBuffer)((SuperByteBuffer)((SuperByteBuffer)CachedBuffers.partial(GyroscopePartialModels.GYROSCOPE_FLYWHEEL, be.getBlockState())
-                     .translate(0.5F, 0.5F + flywheelLift, 0.5F))
-                  .rotateYDegrees(flywheelAngle))
-               .translate(-0.5F, -0.5F, -0.5F))
+         CachedBuffers.partial(GyroscopePartialModels.rotor(variant), state)
+            .translate(0.5F + offset.x, 0.5F + offset.y, 0.5F + offset.z)
+            .rotate(spin)
+            .translate(-0.5F, -0.5F, -0.5F)
             .light(light)
             .renderInto(ms, vb);
          ms.popPose();
-         ((SuperByteBuffer)((SuperByteBuffer)((SuperByteBuffer)((SuperByteBuffer)CachedBuffers.partial(AllPartialModels.SHAFT_HALF, be.getBlockState())
-                        .translate(0.5F, 0.5F, 0.5F))
-                     .rotateXDegrees(shaftXDeg))
-                  .rotateZDegrees(shaftAngleSigned))
-               .translate(-0.5F, -0.5F, -0.5F))
-            .light(light)
-            .renderInto(ms, vb);
+
+         for (Direction side : GyroscopePose.visibleShafts(variant, mount)) {
+            CachedBuffers.partial(AllPartialModels.SHAFT_HALF, state)
+               .translate(0.5F, 0.5F, 0.5F)
+               .rotate(GyroscopePose.shaft(side, shaftAngle, new Quaternionf()))
+               .translate(-0.5F, -0.5F, -0.5F)
+               .light(light)
+               .renderInto(ms, vb);
+         }
       }
    }
 
    private static void renderRedstoneStrips(GyroscopeBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource buffer, int light) {
-      boolean inverted = be.getBlockState().getValue(GyroscopeBlock.FACING) == Direction.UP;
+      BlockState state = be.getBlockState();
+      Direction mount = ((GyroBlock)state.getBlock()).mountDirection(state);
       VertexConsumer vb = buffer.getBuffer(RenderType.cutout());
       ms.pushPose();
-      if (inverted) {
+      if (mount != Direction.DOWN) {
          ms.translate(0.5F, 0.5F, 0.5F);
-         ms.mulPose(new Quaternionf().rotateX((float) Math.PI));
+         ms.mulPose(GyroscopePose.mount(mount, new Quaternionf()));
          ms.translate(-0.5F, -0.5F, -0.5F);
       }
 
-      CachedBuffers.partial(GyroscopePartialModels.GYROSCOPE_INDICATOR, be.getBlockState())
+      CachedBuffers.partial(GyroscopePartialModels.indicator(be.variant()), state)
          .color(redstoneTint(be.indicatorZAt(partialTicks)))
          .light(light)
          .renderInto(ms, vb);
-      ((SuperByteBuffer)((SuperByteBuffer)((SuperByteBuffer)CachedBuffers.partial(GyroscopePartialModels.GYROSCOPE_INDICATOR, be.getBlockState())
-                  .translate(0.5F, 0.0F, 0.5F))
-               .rotateYDegrees(90.0F))
-            .translate(-0.5F, 0.0F, -0.5F))
+      CachedBuffers.partial(GyroscopePartialModels.indicator(be.variant()), state)
+         .translate(0.5F, 0.0F, 0.5F)
+         .rotateYDegrees(90.0F)
+         .translate(-0.5F, 0.0F, -0.5F)
          .color(redstoneTint(be.indicatorXAt(partialTicks)))
          .light(light)
          .renderInto(ms, vb);
@@ -93,7 +97,6 @@ public class GyroscopeRenderer extends SafeBlockEntityRenderer<GyroscopeBlockEnt
    }
 
    private static int redstoneTint(float fraction) {
-      return Color.mixColors(-11140863, -3342336, fraction);
+      return Color.mixColors(REDSTONE_OFF, REDSTONE_ON, fraction);
    }
 }
-

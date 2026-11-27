@@ -3,6 +3,7 @@ package com.radaeli.createmoregyroscopes.neoforge;
 import net.neoforged.fml.common.Mod;
 import com.radaeli.createmoregyroscopes.GyroscopeConfig;
 import com.radaeli.createmoregyroscopes.GyroscopeRegistry;
+import com.radaeli.createmoregyroscopes.gyroscope.GyroBlock;
 import com.radaeli.createmoregyroscopes.gyroscope.GyroscopeController;
 import com.simibubi.create.api.stress.BlockStressValues;
 import net.neoforged.bus.api.IEventBus;
@@ -26,8 +27,10 @@ public final class CreateMoreGyroscopes {
         bus.addListener((ModConfigEvent event) -> {
             if (event.getConfig().getSpec() == GyroscopeConfig.SPEC) GyroscopeConfig.reload();
         });
-        bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
-                BlockStressValues.IMPACTS.register(GyroscopeRegistry.GYROSCOPE.get(), GyroscopeConfig::gyroscopeStressImpact)));
+        bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> GyroscopeRegistry.blocks().forEach(block -> {
+            var variant = ((GyroBlock) block.get()).variant();
+            BlockStressValues.IMPACTS.register(block.get(), variant::stressImpact);
+        })));
         NeoForge.EVENT_BUS.register(GyroscopeController.class);
         LOGGER.info("{} initialized on NeoForge", MOD_ID);
     }

@@ -105,9 +105,9 @@ class GyroscopeBlockEntityTest {
         var restored=gyro(); restored.readClient(packet,REGISTRIES);
         assertEquals(100,restored.getStabilizedPercent());
         assertEquals(15,restored.getOwnSignalX()); assertEquals(7,restored.getOwnSignalZ());
-        assertEquals(0,packet.getByte("CapacityPercent")); assertEquals(3,packet.getInt("GyroCount")); assertEquals(8,packet.getInt("GyrosNeeded"));
+        assertEquals(0,packet.getByte("CapacityPercent")); assertEquals(3,packet.getDouble("InstalledUnits")); assertEquals(8,packet.getInt("GyrosNeeded"));
         var disk=source.saveWithoutMetadata(REGISTRIES);
-        for (String key:List.of("StabilizedPercent","CapacityPercent","GyroCount","GyrosNeeded","OwnSignalX","OwnSignalZ")) assertFalse(disk.contains(key));
+        for (String key:List.of("StabilizedPercent","CapacityPercent","InstalledUnits","GyrosNeeded","OwnSignalX","OwnSignalZ")) assertFalse(disk.contains(key));
     }
     @Test void gogglesRetainStatusPriorityAndPerAxisStiffnessLines() throws Exception {
         var gyro=spy(gyro());

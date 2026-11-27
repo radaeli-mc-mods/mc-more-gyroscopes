@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "create_more_gyroscopes:placeholder_gyroscope"
+          "name": "create_more_gyroscopes:gyroscope_slab"
         }
       ],
       "conditions": [

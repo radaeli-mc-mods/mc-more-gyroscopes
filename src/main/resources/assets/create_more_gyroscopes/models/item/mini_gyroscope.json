@@ -1,0 +1,22 @@
+{
+  "parent": "create_more_gyroscopes:block/mini_gyroscope/base",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ]
+    }
+  }
+}

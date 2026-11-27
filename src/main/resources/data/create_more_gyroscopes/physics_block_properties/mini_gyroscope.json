@@ -1,0 +1,6 @@
+{
+  "selector": "create_more_gyroscopes:mini_gyroscope",
+  "properties": {
+    "sable:mass": 1.0
+  }
+}

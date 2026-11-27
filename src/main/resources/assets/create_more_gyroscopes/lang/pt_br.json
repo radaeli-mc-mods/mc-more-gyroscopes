@@ -1,5 +1,8 @@
 {
-  "block.create_more_gyroscopes.placeholder_gyroscope": "Giroscópio Placeholder",
+  "block.create_more_gyroscopes.gyroscope": "Giroscópio",
+  "block.create_more_gyroscopes.gyroscope_slab": "Giroscópio Meia-Laje",
+  "block.create_more_gyroscopes.inline_gyroscope": "Giroscópio em Linha",
+  "block.create_more_gyroscopes.mini_gyroscope": "Mini Giroscópio",
   "tooltip.create_more_gyroscopes.gyroscope.header": "Giroscópio: %s",
   "tooltip.create_more_gyroscopes.gyroscope.status.off": "Parado",
   "tooltip.create_more_gyroscopes.gyroscope.status.unstable": "Corrigindo inclinação",
@@ -12,5 +15,6 @@
   "tooltip.create_more_gyroscopes.gyroscope.stiffness.z": "Rigidez Z",
   "tooltip.create_more_gyroscopes.gyroscope.stiffness_indent": "",
   "tooltip.create_more_gyroscopes.gyroscope.stiffness.x_dots": "  ",
-  "tooltip.create_more_gyroscopes.gyroscope.stiffness.z_dots": "  "
+  "tooltip.create_more_gyroscopes.gyroscope.stiffness.z_dots": "  ",
+  "tooltip.create_more_gyroscopes.gyroscope.units": "Unidades padrão: %s / %s"
 }
