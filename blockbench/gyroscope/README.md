@@ -1,5 +1,7 @@
 # Gyroscope (standard) — Blockbench source
 
+Follows [`docs/visual-design-guide.md`](../../docs/visual-design-guide.md) (mandatory for any appearance change).
+
 Design line C, "open lattice": an industrial-iron girder cage (base frame with a cross of stubs, four girder
 columns, top frame) around a brass spoked rotor. Mini uses line A (workshop gimbal) and slab line B (armoured
 housing); those models are not done yet.
