@@ -194,7 +194,10 @@ class GyroscopeVariantTest {
             assertTrue(offset.distance(mount.step().mul(3 / 16f)) < 1e-6);
             assertTrue(GyroscopePose.compensationPivot(GyroVariant.MINI, mount).distance(offset.add(.5f, .5f, .5f)) < 1e-6);
         }
-        assertEquals(new Vector3f(.5f), GyroscopePose.compensationPivot(GyroVariant.STANDARD, Direction.DOWN));
+        // The standard rotor rides 2 px above its model (rim y 9..12) and also turns about its own centre.
+        assertTrue(GyroscopePose.rotorOffset(GyroVariant.STANDARD, Direction.DOWN).distance(0, 2 / 16f, 0) < 1e-6);
+        assertTrue(GyroscopePose.rotorOffset(GyroVariant.STANDARD, Direction.UP).distance(0, -3 / 16f, 0) < 1e-6);
+        assertTrue(GyroscopePose.compensationPivot(GyroVariant.STANDARD, Direction.DOWN).distance(.5f, .5f + 2 / 16f, .5f) < 1e-6);
         assertFalse(GyroscopePose.isGimballed(GyroVariant.INLINE));
     }
 }

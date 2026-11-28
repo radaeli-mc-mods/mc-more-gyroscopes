@@ -22,9 +22,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class GyroscopeBlock extends KineticBlock implements IBE<GyroscopeBlockEntity>, GyroBlock {
    public static final EnumProperty<Direction> FACING = EnumProperty.create("facing", Direction.class, new Direction[]{Direction.UP, Direction.DOWN});
+   /** The standard gyroscope's girder cage fills its block, so outline and collision are the full cube. */
    private static final VoxelShape OUTLINE = box(0.0, 0.0, 0.0, 16.0, 16.0, 16.0);
-   private static final VoxelShape COLLISION_DOWN = box(0.0, 0.0, 0.0, 16.0, 9.0, 16.0);
-   private static final VoxelShape COLLISION_UP = box(0.0, 7.0, 0.0, 16.0, 16.0, 16.0);
 
    private static final VoxelShape SLAB_DOWN = box(0.0, 0.0, 0.0, 16.0, 8.0, 16.0);
    private static final VoxelShape SLAB_UP = box(0.0, 8.0, 0.0, 16.0, 16.0, 16.0);
@@ -52,10 +51,7 @@ public class GyroscopeBlock extends KineticBlock implements IBE<GyroscopeBlockEn
    }
 
    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-      if (this.variant == GyroVariant.SLAB) {
-         return slabShape(state);
-      }
-      return state.getValue(FACING) == Direction.DOWN ? COLLISION_DOWN : COLLISION_UP;
+      return this.variant == GyroVariant.SLAB ? slabShape(state) : OUTLINE;
    }
 
    private static VoxelShape slabShape(BlockState state) {

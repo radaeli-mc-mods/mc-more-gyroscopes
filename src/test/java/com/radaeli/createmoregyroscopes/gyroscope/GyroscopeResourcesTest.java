@@ -55,7 +55,13 @@ class GyroscopeResourcesTest {
                 "inline_gyroscope/base","inline_gyroscope/rotor","mini_gyroscope/base","mini_gyroscope/rotor","mini_gyroscope/indicator")) {
             var data=json("assets/"+NS+"/models/block/"+model+".json");
             assertFalse(data.getAsJsonArray("elements").isEmpty());
-            for(var texture:data.getAsJsonObject("textures").entrySet()) assertTrue(texture.getValue().getAsString().startsWith("minecraft:"),"No upstream assets");
+            for(var texture:data.getAsJsonObject("textures").entrySet()) {
+                var id=texture.getValue().getAsString();
+                // Create's textures are All Rights Reserved: only vanilla ids or this mod's own textures.
+                assertTrue(id.startsWith("minecraft:")||id.startsWith(NS+":"),"No upstream assets: "+id);
+                if(id.startsWith(NS+":")) assertNotNull(GyroscopeResourcesTest.class.getClassLoader()
+                        .getResource("assets/"+NS+"/textures/"+id.substring(NS.length()+1)+".png"),"Missing texture "+id);
+            }
         }
     }
     @Test void allTooltipKeysHaveIndependentEnglishAndPortugueseTranslations() throws Exception {

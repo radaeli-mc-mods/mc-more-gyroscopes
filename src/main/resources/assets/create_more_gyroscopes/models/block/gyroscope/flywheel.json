@@ -1,199 +1,558 @@
 {
+  "credit": "Made with Blockbench for Create: More Gyroscopes",
+  "parent": "minecraft:block/block",
+  "ambientocclusion": true,
   "textures": {
-    "particle": "minecraft:block/copper_block",
-    "surface": "minecraft:block/copper_block",
-    "hub": "minecraft:block/iron_block"
+    "2": "create_more_gyroscopes:block/gyroscope_rotor",
+    "particle": "create_more_gyroscopes:block/gyroscope_caps"
   },
   "elements": [
     {
+      "name": "rotor_rim_north",
       "from": [
-        0,
-        0,
-        0
+        4,
+        7,
+        2
       ],
       "to": [
-        16,
-        6,
-        3
-      ],
-      "faces": {
-        "down": {
-          "texture": "#surface"
-        },
-        "up": {
-          "texture": "#surface"
-        },
-        "north": {
-          "texture": "#surface"
-        },
-        "south": {
-          "texture": "#surface"
-        },
-        "west": {
-          "texture": "#surface"
-        },
-        "east": {
-          "texture": "#surface"
-        }
-      }
-    },
-    {
-      "from": [
-        0,
-        0,
-        13
-      ],
-      "to": [
-        16,
-        6,
-        16
-      ],
-      "faces": {
-        "down": {
-          "texture": "#surface"
-        },
-        "up": {
-          "texture": "#surface"
-        },
-        "north": {
-          "texture": "#surface"
-        },
-        "south": {
-          "texture": "#surface"
-        },
-        "west": {
-          "texture": "#surface"
-        },
-        "east": {
-          "texture": "#surface"
-        }
-      }
-    },
-    {
-      "from": [
-        0,
-        0,
-        3
-      ],
-      "to": [
-        3,
-        6,
-        13
-      ],
-      "faces": {
-        "down": {
-          "texture": "#surface"
-        },
-        "up": {
-          "texture": "#surface"
-        },
-        "north": {
-          "texture": "#surface"
-        },
-        "south": {
-          "texture": "#surface"
-        },
-        "west": {
-          "texture": "#surface"
-        },
-        "east": {
-          "texture": "#surface"
-        }
-      }
-    },
-    {
-      "from": [
-        13,
-        0,
-        3
-      ],
-      "to": [
-        16,
-        6,
-        13
-      ],
-      "faces": {
-        "down": {
-          "texture": "#surface"
-        },
-        "up": {
-          "texture": "#surface"
-        },
-        "north": {
-          "texture": "#surface"
-        },
-        "south": {
-          "texture": "#surface"
-        },
-        "west": {
-          "texture": "#surface"
-        },
-        "east": {
-          "texture": "#surface"
-        }
-      }
-    },
-    {
-      "from": [
-        6,
-        0,
-        3
-      ],
-      "to": [
+        12,
         10,
-        6,
-        13
+        4
       ],
       "faces": {
-        "down": {
-          "texture": "#hub"
-        },
-        "up": {
-          "texture": "#hub"
-        },
         "north": {
-          "texture": "#hub"
-        },
-        "south": {
-          "texture": "#hub"
-        },
-        "west": {
-          "texture": "#hub"
+          "uv": [
+            1,
+            7.5,
+            5,
+            9
+          ],
+          "texture": "#2"
         },
         "east": {
-          "texture": "#hub"
+          "uv": [
+            5,
+            6,
+            6,
+            7.5
+          ],
+          "texture": "#2"
+        },
+        "south": {
+          "uv": [
+            6,
+            6,
+            10,
+            7.5
+          ],
+          "texture": "#2"
+        },
+        "west": {
+          "uv": [
+            0,
+            6,
+            1,
+            7.5
+          ],
+          "texture": "#2"
+        },
+        "up": {
+          "uv": [
+            1,
+            0,
+            5,
+            1
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            7,
+            5,
+            11,
+            6
+          ],
+          "texture": "#2"
         }
       }
     },
     {
+      "name": "rotor_rim_south",
       "from": [
-        3,
-        0,
+        4,
+        7,
+        12
+      ],
+      "to": [
+        12,
+        10,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6,
+            6,
+            10,
+            7.5
+          ],
+          "texture": "#2"
+        },
+        "east": {
+          "uv": [
+            0,
+            6,
+            1,
+            7.5
+          ],
+          "texture": "#2"
+        },
+        "south": {
+          "uv": [
+            1,
+            6,
+            5,
+            7.5
+          ],
+          "texture": "#2"
+        },
+        "west": {
+          "uv": [
+            5,
+            6,
+            6,
+            7.5
+          ],
+          "texture": "#2"
+        },
+        "up": {
+          "uv": [
+            1,
+            5,
+            5,
+            6
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            7,
+            0,
+            11,
+            1
+          ],
+          "texture": "#2"
+        }
+      }
+    },
+    {
+      "name": "rotor_rim_west",
+      "from": [
+        2,
+        7,
+        4
+      ],
+      "to": [
+        4,
+        10,
+        12
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            6,
+            6,
+            7.5
+          ],
+          "texture": "#2"
+        },
+        "east": {
+          "uv": [
+            6,
+            6,
+            10,
+            7.5
+          ],
+          "texture": "#2"
+        },
+        "south": {
+          "uv": [
+            0,
+            6,
+            1,
+            7.5
+          ],
+          "texture": "#2"
+        },
+        "west": {
+          "uv": [
+            1,
+            6,
+            5,
+            7.5
+          ],
+          "texture": "#2"
+        },
+        "up": {
+          "uv": [
+            0,
+            1,
+            1,
+            5
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            6,
+            1,
+            7,
+            5
+          ],
+          "texture": "#2"
+        }
+      }
+    },
+    {
+      "name": "rotor_rim_east",
+      "from": [
+        12,
+        7,
+        4
+      ],
+      "to": [
+        14,
+        10,
+        12
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            6,
+            1,
+            7.5
+          ],
+          "texture": "#2"
+        },
+        "east": {
+          "uv": [
+            1,
+            6,
+            5,
+            7.5
+          ],
+          "texture": "#2"
+        },
+        "south": {
+          "uv": [
+            5,
+            6,
+            6,
+            7.5
+          ],
+          "texture": "#2"
+        },
+        "west": {
+          "uv": [
+            6,
+            6,
+            10,
+            7.5
+          ],
+          "texture": "#2"
+        },
+        "up": {
+          "uv": [
+            5,
+            1,
+            6,
+            5
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            11,
+            1,
+            12,
+            5
+          ],
+          "texture": "#2"
+        }
+      }
+    },
+    {
+      "name": "rotor_spoke_west",
+      "from": [
+        4,
+        8,
+        7
+      ],
+      "to": [
+        6,
+        9,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            6,
+            13,
+            6.5
+          ],
+          "texture": "#2"
+        },
+        "south": {
+          "uv": [
+            12,
+            6,
+            13,
+            6.5
+          ],
+          "texture": "#2"
+        },
+        "up": {
+          "uv": [
+            10,
+            6,
+            11,
+            7
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            11,
+            6,
+            12,
+            7
+          ],
+          "texture": "#2"
+        }
+      }
+    },
+    {
+      "name": "rotor_spoke_east",
+      "from": [
+        10,
+        8,
+        7
+      ],
+      "to": [
+        12,
+        9,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            6,
+            13,
+            6.5
+          ],
+          "texture": "#2"
+        },
+        "south": {
+          "uv": [
+            12,
+            6,
+            13,
+            6.5
+          ],
+          "texture": "#2"
+        },
+        "up": {
+          "uv": [
+            10,
+            6,
+            11,
+            7
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            11,
+            6,
+            12,
+            7
+          ],
+          "texture": "#2"
+        }
+      }
+    },
+    {
+      "name": "rotor_spoke_north",
+      "from": [
+        7,
+        8,
+        4
+      ],
+      "to": [
+        9,
+        9,
+        6
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            12,
+            6,
+            13,
+            6.5
+          ],
+          "texture": "#2"
+        },
+        "west": {
+          "uv": [
+            12,
+            6,
+            13,
+            6.5
+          ],
+          "texture": "#2"
+        },
+        "up": {
+          "uv": [
+            10,
+            6,
+            11,
+            7
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            11,
+            6,
+            12,
+            7
+          ],
+          "texture": "#2"
+        }
+      }
+    },
+    {
+      "name": "rotor_spoke_south",
+      "from": [
+        7,
+        8,
+        10
+      ],
+      "to": [
+        9,
+        9,
+        12
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            12,
+            6,
+            13,
+            6.5
+          ],
+          "texture": "#2"
+        },
+        "west": {
+          "uv": [
+            12,
+            6,
+            13,
+            6.5
+          ],
+          "texture": "#2"
+        },
+        "up": {
+          "uv": [
+            10,
+            6,
+            11,
+            7
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            11,
+            6,
+            12,
+            7
+          ],
+          "texture": "#2"
+        }
+      }
+    },
+    {
+      "name": "rotor_hub",
+      "from": [
+        6,
+        6,
         6
       ],
       "to": [
-        13,
-        6,
+        10,
+        11,
         10
       ],
       "faces": {
-        "down": {
-          "texture": "#hub"
-        },
-        "up": {
-          "texture": "#hub"
-        },
         "north": {
-          "texture": "#hub"
-        },
-        "south": {
-          "texture": "#hub"
-        },
-        "west": {
-          "texture": "#hub"
+          "uv": [
+            12,
+            2,
+            14,
+            4.5
+          ],
+          "texture": "#2"
         },
         "east": {
-          "texture": "#hub"
+          "uv": [
+            12,
+            2,
+            14,
+            4.5
+          ],
+          "texture": "#2"
+        },
+        "south": {
+          "uv": [
+            12,
+            2,
+            14,
+            4.5
+          ],
+          "texture": "#2"
+        },
+        "west": {
+          "uv": [
+            12,
+            2,
+            14,
+            4.5
+          ],
+          "texture": "#2"
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            14,
+            2
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            14,
+            0,
+            16,
+            2
+          ],
+          "texture": "#2"
         }
       }
     }

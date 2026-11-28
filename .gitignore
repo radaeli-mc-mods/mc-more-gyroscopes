@@ -10,3 +10,8 @@ local.properties
 # Third-party code extracted from Aeroworks; regenerate locally with Extract-Code.ps1.
 research/aeroworks-1.5.0/decompiled/
 research/aeroworks-1.5.0/bytecode/
+
+# Third-party textures and models (Create is All Rights Reserved): local reference only.
+reference/
+# Review renders include Create textures: regenerate locally with render-preview.mjs.
+blockbench/*/previews/

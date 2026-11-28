@@ -7,27 +7,31 @@ import org.joml.Vector3f;
 
 /** Transforms shared by the block entity renderer, the Flywheel visual and the item renderer. */
 public final class GyroscopePose {
-    private static final float STANDARD_LIFT = 0.61875F;
-    private static final float STANDARD_LIFT_INVERTED = 0.006250024F;
+    /**
+     * The standard rotor model (flywheel.json) spans y 6..11 around its centre at 8.5 px. Floor-mounted, it sits
+     * 2 px higher (rim at y 9..12, hub resting on the half shaft at y 8); ceiling-mounted, the mirror of that.
+     * Must match ROTOR_DROP in blockbench/gyroscope/export-assets.mjs.
+     */
+    private static final float STANDARD_ROTOR_LIFT = 2 / 16F;
+    private static final float STANDARD_ROTOR_LIFT_INVERTED = -3 / 16F;
     /** Distance of the slab and mini rotor centers from the block center, towards the mount. */
     private static final float COMPACT_OFFSET = 3 / 16F;
 
     /** Rotor model translation from the block origin. */
     public static Vector3f rotorOffset(GyroVariant variant, Direction mount) {
         return switch (variant) {
-            case STANDARD -> new Vector3f(0, mount == Direction.UP ? STANDARD_LIFT_INVERTED : STANDARD_LIFT, 0);
+            case STANDARD -> new Vector3f(0, mount == Direction.UP ? STANDARD_ROTOR_LIFT_INVERTED : STANDARD_ROTOR_LIFT, 0);
             case SLAB, MINI -> mount.step().mul(COMPACT_OFFSET);
             case INLINE -> new Vector3f();
         };
     }
 
     /**
-     * Center of the orientation compensation in the vanilla renderer. The standard gyroscope keeps the block
-     * center; compact rotors turn about their own center so they stay inside their footprint.
+     * Center of the orientation compensation in the vanilla renderer: every rotor turns about its own center (as the
+     * Flywheel visual does), so it stays inside its cage or footprint while the ship tilts.
      */
     public static Vector3f compensationPivot(GyroVariant variant, Direction mount) {
-        var center = new Vector3f(0.5F);
-        return variant == GyroVariant.STANDARD ? center : center.add(rotorOffset(variant, mount));
+        return new Vector3f(0.5F).add(rotorOffset(variant, mount));
     }
 
     /** The inline rotor is fixed to its shaft; every other rotor holds its attitude against the ship. */

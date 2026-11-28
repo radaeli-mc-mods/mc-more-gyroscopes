@@ -51,10 +51,10 @@ class GyroscopeBlockEntityTest {
             assertEquals(expected,state.getValue(GyroscopeBlock.FACING));
             assertEquals(Direction.Axis.Y,block().getRotationAxis(state));
             for (var face:Direction.values()) assertEquals(face==expected,block().hasShaftTowards(null,BlockPos.ZERO,state,face));
-            var collision=block().getCollisionShape(state,null,BlockPos.ZERO,CollisionContext.empty()).bounds();
-            assertEquals(expected==Direction.DOWN ? 0 : 7/16.0,collision.minY);
-            assertEquals(expected==Direction.DOWN ? 9/16.0 : 1,collision.maxY);
-            assertEquals(1,block().getShape(state,null,BlockPos.ZERO,CollisionContext.empty()).bounds().getYsize());
+            // The girder cage fills the block: collision and outline are the full cube for both mounts.
+            var full=new net.minecraft.world.phys.AABB(0,0,0,1,1,1);
+            assertEquals(full,block().getCollisionShape(state,null,BlockPos.ZERO,CollisionContext.empty()).bounds());
+            assertEquals(full,block().getShape(state,null,BlockPos.ZERO,CollisionContext.empty()).bounds());
         }
     }
     @Test void registeredBlockCreatesTheKineticSableActorAndConsumesOriginalStress() {

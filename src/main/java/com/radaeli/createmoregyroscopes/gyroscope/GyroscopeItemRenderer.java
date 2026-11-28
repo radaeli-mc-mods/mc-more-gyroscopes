@@ -16,9 +16,6 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 public class GyroscopeItemRenderer extends CustomRenderedItemModelRenderer {
-   /** The standard item has always shown its flywheel lower than the placed block does. */
-   private static final float STANDARD_ITEM_LIFT = 0.375F;
-
    protected void render(
       ItemStack stack,
       CustomRenderedItemModel model,
@@ -40,9 +37,8 @@ public class GyroscopeItemRenderer extends CustomRenderedItemModelRenderer {
          mount = Direction.DOWN;
       }
 
-      Vector3f offset = variant == GyroVariant.STANDARD
-         ? new Vector3f(0.0F, STANDARD_ITEM_LIFT, 0.0F)
-         : GyroscopePose.rotorOffset(variant, mount);
+      // The item shows the rotor where the placed block does.
+      Vector3f offset = GyroscopePose.rotorOffset(variant, mount);
       renderer.render(model.getOriginalModel(), light);
       ms.pushPose();
       ms.translate(offset.x, offset.y, offset.z);
