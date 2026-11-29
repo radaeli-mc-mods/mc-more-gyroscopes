@@ -2,6 +2,23 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Regenerate Media Kit",
+      "type": "process",
+      "command": "node",
+      "args": ["${workspaceFolder}/tools/media-kit/cli.mjs", "render", "--all"],
+      "dependsOn": "Prepare Media Kit Renders",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Prepare Media Kit Renders",
+      "type": "process",
+      "command": "node",
+      "args": ["${workspaceFolder}/tools/media-kit/cli.mjs", "prepare-assets"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
       "label": "NeoForge: build",
       "type": "shell",
       "command": "${workspaceFolder}/gradlew.bat",

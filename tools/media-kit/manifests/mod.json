@@ -1,0 +1,92 @@
+{
+  "outputDir": "../../../docs/gallery/media-kit",
+  "sections": {
+    "title": {
+      "layout": "hero",
+      "eyebrow": "An addon for Create Aeronautics",
+      "title": "Create: More Gyroscopes",
+      "description": "Gyroscopes that fit the way you build.",
+      "image": "../../../docs/gallery/logo.png",
+      "alt": "Create: More Gyroscopes logo with a Slab Gyroscope on a circular blue grid"
+    },
+    "overview": {
+      "layout": "hero",
+      "eyebrow": "Minecraft 1.21.1 · NeoForge",
+      "title": "Keep your build level",
+      "description": "For Create Aeronautics builders who want their gyroscopes to look like part of the contraption. Fit them into a deck, a shaft line or a tight corner to [accent]steady your ship in flight[/accent]. Power them with Create shafts and mix sizes on the same ship.",
+      "image": "../assets/gyroscope-lineup.png",
+      "alt": "The four gyroscope shapes shown at the same scale",
+      "pixelated": true
+    },
+    "gyroscopes": {
+      "layout": "features",
+      "title": "Four ways to fit a gyroscope",
+      "description": "Each shape has a different footprint. Pick the fit you need and balance how much stabilizing strength and stress it takes.",
+      "entries": [
+        {
+          "id": "gyroscope",
+          "title": "Gyroscope",
+          "description": "Full-size stabilization in an open iron frame. Mount it on the floor or ceiling and feed rotation in through the mounting face.",
+          "bullets": ["**Default at 256 RPM:** 100% strength · 4,096 SU"],
+          "image": "../../../docs/gallery/renders/gyroscope.png",
+          "alt": "Full-size Gyroscope with a brass rotor inside an open iron frame",
+          "pixelated": true
+        },
+        {
+          "id": "gyroscope-slab",
+          "title": "Slab Gyroscope",
+          "description": "A half-block housing for decks and ceilings. The rotor sits in a recessed well, and the shaft connects through the mounting face.",
+          "bullets": ["**Default at 256 RPM:** 50% strength · 2,048 SU"],
+          "image": "../../../docs/gallery/renders/gyroscope-slab.png",
+          "alt": "Slab Gyroscope with a recessed brass rotor and riveted iron corners",
+          "pixelated": true
+        },
+        {
+          "id": "inline-gyroscope",
+          "title": "Inline Gyroscope",
+          "description": "Fits into a shaft line on any of the three axes. It passes rotation through, so you can keep powering machinery on the other side.",
+          "bullets": ["**Default at 256 RPM:** 75% strength · 3,072 SU"],
+          "image": "../../../docs/gallery/renders/inline-gyroscope.png",
+          "alt": "Inline Gyroscope mounted horizontally with its rotor between two open iron bearings",
+          "pixelated": true
+        },
+        {
+          "id": "mini-gyroscope",
+          "title": "Mini Gyroscope",
+          "description": "A compact exposed rotor for tight corners and small craft. Mount it on any face and connect a shaft through that face.",
+          "bullets": ["**Default at 256 RPM:** 25% strength · 1,024 SU"],
+          "image": "../../../docs/gallery/renders/mini-gyroscope.png",
+          "alt": "Mini Gyroscope with an exposed brass rotor on a narrow iron base",
+          "pixelated": true
+        }
+      ]
+    },
+    "roadmap": {
+      "layout": "alternating",
+      "title": "Roadmap",
+      "entries": [
+        {
+          "id": "power",
+          "title": "Power [accent]In progress[/accent]",
+          "description": "Gyroscopes powered by Forge Energy (FE) or burnable fuel, a rechargeable Mini with its own battery and a passive gyro that dampens unwanted motion.",
+          "image": "../assets/milestone-active.png",
+          "alt": ""
+        },
+        {
+          "id": "controls",
+          "title": "Gyro Controller",
+          "description": "Tune stabilization for the whole ship, set a target tilt, hold a heading and switch between flight profiles.",
+          "image": "../assets/milestone-planned.png",
+          "alt": "Planned"
+        },
+        {
+          "id": "integrations",
+          "title": "Integrations",
+          "description": "Read and control gyroscopes with **CC:Tweaked**, and connect them to **Aeronautics: Fly by Instruments** for cockpit readouts and attitude commands.",
+          "image": "../assets/milestone-planned.png",
+          "alt": "Planned"
+        }
+      ]
+    }
+  }
+}
