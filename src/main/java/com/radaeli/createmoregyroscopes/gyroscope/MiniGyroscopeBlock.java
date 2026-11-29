@@ -13,14 +13,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Half-sized gyroscope that sticks to any face; FACING points at the face it is mounted on. */
+/** Open mini rotor on a compact bearing foot; FACING points at its mounting face. */
 public class MiniGyroscopeBlock extends DirectionalKineticBlock implements IBE<GyroscopeBlockEntity>, GyroBlock {
     private static final VoxelShape DOWN = box(4, 0, 4, 12, 8, 12);
     private static final VoxelShape UP = box(4, 8, 4, 12, 16, 12);
-    private static final VoxelShape NORTH = box(4, 4, 0, 12, 12, 8);
-    private static final VoxelShape SOUTH = box(4, 4, 8, 12, 12, 16);
-    private static final VoxelShape WEST = box(0, 4, 4, 8, 12, 12);
-    private static final VoxelShape EAST = box(8, 4, 4, 16, 12, 12);
+    // The gimballed rotor stays upright on walls: its rim extends 2 px farther than the floor-mounted hub.
+    private static final VoxelShape NORTH = box(4, 4, 0, 12, 12, 10);
+    private static final VoxelShape SOUTH = box(4, 4, 6, 12, 12, 16);
+    private static final VoxelShape WEST = box(0, 4, 4, 10, 12, 12);
+    private static final VoxelShape EAST = box(6, 4, 4, 16, 12, 12);
 
     public MiniGyroscopeBlock(Properties properties) {
         super(properties);

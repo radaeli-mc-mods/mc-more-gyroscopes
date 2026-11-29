@@ -25,7 +25,7 @@ compartilhado da seção 3.
 | Variante | Linha | Ideia | Status |
 | --- | --- | --- | --- |
 | Gyroscope (normal) | **C — treliça aberta** | Gaiola de vigas (quadro na base com cruz de travessas, 4 colunas, quadro no topo) em volta de um rotor de latão com raios. O shaft do Create sobe exposto do colar até o cubo do rotor. | Feito |
-| Mini | **A — cardan de oficina** | Chapa com pé de mancal, montantes laterais, anel de cardan preso por pinos de latão, rotor dentro do anel. | A fazer |
+| Mini | **A revisada — rotor aberto compacto** | Rotor exposto sobre um pé de mancal estreito com indicador de redstone. Sem armação externa, montantes ou pinos; shaft encurtado. | Feito |
 | Slab | **B — carcaça blindada** | Caixa de industrial iron com rebites nos cantos e o rotor num poço aberto em cima. Janela de inspeção nas laterais mostra o shaft subindo até o rotor. | A fazer |
 | Inline | — | Linha ainda não definida. Proponha opções antes de modelar. | A definir |
 
@@ -34,7 +34,8 @@ com prós, contras e como resolve os princípios 2 e 3, e deixe o usuário escol
 
 ## 3. Vocabulário formal
 
-- **Viga de industrial iron:** seção de 2 px (base de 3 px de altura quando carrega a faixa de redstone), com
+- **Viga de industrial iron:** seção de 2 px (base de 3 px de altura quando carrega a faixa de redstone; exceção
+  aprovada para o mini: base de 2 px), com
   aresta clara em cima, rebites nas pontas e aresta escura embaixo.
 - **Coluna de viga (girder):** 2×2 px, borda esquerda clara e uma fileira de rebites a cada 3 px, como o
   `girder_pole` do Create.
@@ -84,17 +85,19 @@ Ficam fora da paleta: cores saturadas, prata fria como material dominante e text
 
 ## 6. Conexão com o shaft (princípio 3)
 
-- **O eixo é o shaft do Create.** O renderer sempre desenha o meio-shaft do Create (`AllPartialModels.SHAFT_HALF`,
+- **O eixo é o shaft do Create.** O renderer desenha o meio-shaft do Create (`AllPartialModels.SHAFT_HALF`,
   4×4 em x 6..10, z 6..10) da face de montagem até o centro do bloco, inclusive no item
   (`GyroscopePose.visibleShafts`). Não modele um eixo falso: deixe esse shaft à vista e leve o cubo do rotor até
-  ele (no normal, o cubo começa em y 8).
+  ele (no normal, o cubo começa em y 8). **Exceção aprovada para o mini:** o mesmo meio-shaft é encurtado em
+  runtime somente no comprimento, para 4 px, mantendo a seção 4×4 e a ponta externa na face de montagem.
+  A transformação é compartilhada entre item, renderer vanilla e malha Flywheel; nenhum asset do Create é copiado.
 - **Nunca cubra o shaft com geometria coplanar.** Furos e colares têm 1 px de folga para o shaft girar sem cortar
   e sem z-fighting.
 - **A face de montagem mostra o encaixe**: um anel de latão em volta do furo, visível quando se olha a junção por
   baixo ou de lado.
-- As variantes compactas (slab e mini) hoje escondem o shaft (`visibleShafts` vazio). Ao modelar essas variantes,
-  a conexão ainda precisa ser legível: pela janela de inspeção no slab e pelo pé de mancal no mini. Ajuste
-  `visibleShafts` se for o caso.
+- O mini mostra o meio-shaft real encurtado do Create: o encaixe tem furo 5..11 e o pé de mancal termina em y 2,
+  deixando o shaft exposto até o cubo em y 4. Só o slab ainda esconde o shaft (`visibleShafts` vazio);
+  ao modelá-lo, mantenha a conexão legível pela janela de inspeção e ajuste `visibleShafts` se necessário.
 
 ## 7. Pintura
 
@@ -114,7 +117,7 @@ Ficam fora da paleta: cores saturadas, prata fria como material dominante e text
 | Pivô da inclinação | `GyroscopePose.compensationPivot` | Centro do próprio rotor, nos dois backends (vanilla e Flywheel). |
 | Item | `GyroscopeItemRenderer` | Mostra o rotor onde o bloco colocado mostra, usando `rotorOffset`, sem offset próprio. |
 | Colisão e outline | `GyroscopeBlock` / blocos das variantes | Seguem a forma visível. O normal é um bloco inteiro, porque a gaiola ocupa o bloco. |
-| Limites do modelo | `ClientSmokeCheck` | A caixa do modelo assado tem que ser igual à colisão de cada estado. |
+| Limites do modelo | `ClientSmokeCheck` | A caixa do modelo assado tem que ser igual à colisão de cada estado. No mini sem armação, some a caixa do rotor em repouso à base, pois só o modelo fixo não cobre o mecanismo exposto. |
 | Texturas | `GyroscopeResourcesTest` | Só ids `minecraft:` ou `create_more_gyroscopes:`, e todo PNG referenciado existe. Nunca use `create:`. |
 | Faixa de redstone | `models/block/<bloco>/indicator.json` (gerado pelo exportador) | Plano de 0,01 px sobre a ranhura pintada. O renderer desenha duas vezes (Z e X) e tinge pelo sinal. |
 
@@ -167,3 +170,29 @@ As medidas são em pixels de bloco, para mount `DOWN`.
 | Cubo do rotor | 1 | x/z 6..10, y 8..13, apoiado no meio-shaft (que termina em y 8) |
 
 A fonte é `blockbench/gyroscope/gyroscope.bbmodel`. Os detalhes do fluxo estão em `blockbench/gyroscope/README.md`.
+
+## 13. Ficha do mini gyroscope
+
+Fonte: `blockbench/mini_gyroscope/mini_gyroscope.bbmodel`; fluxo em `blockbench/mini_gyroscope/README.md`.
+Revisão compacta escolhida pelo usuário em 2026-11-28 e baixada em 2026-11-29: **8×8×8 px no chão**, com base de 8×2×8 px,
+shaft de 4 px e rotor aberto. Esta linha substitui o cardan externo de oficina, removendo montantes, anel externo
+e pinos. São exceções exclusivas do mini à base de 3 px e ao shaft até o centro do bloco.
+
+| Peça | Cubos | Medidas (mount DOWN) |
+| --- | --- | --- |
+| Base/mancal integrado | 12 | x/z 4..12, bordas y 0..1 e cantos y 0..2, furo 5..11, topo e encaixe de latão, corpo de ferro |
+| Aro | 4 | Externo 4..12, chanfro de 2 px, largura 1 px, y 5..7 |
+| Raios | 4 | 2 px de largura, 1 px de altura/comprimento, y 5..6 |
+| Cubo | 1 | Ferro, x/z 6..10, y 4..8, centro do rotor (8, 6, 8) |
+
+A varredura esférica do rotor continua √21 ≈ 4,583 px. O ponto mais próximo da base fica a √34 ≈ 5,831 px
+do centro: folga mínima de **1,248 px**, inclusive na compensação de inclinação. As bordas são rebaixadas em 1 px
+e os quatro cantos preservam a altura de 2 px para manter essa folga com o rotor mais baixo. O exportador usa
+`ROTOR_DROP = -2` para subir o rotor 2 px; `GyroscopePose.MINI_ROTOR_LIFT = -2/16` o devolve em direção ao mount.
+
+As formas de seleção/colisão cobrem base e rotor em repouso: 8×8×8 px no chão/teto. Na parede o rotor continua
+vertical, portanto a profundidade da envoltória no eixo de montagem é 10 px, com seção transversal 8×8 px.
+A rotação pode ultrapassar a envoltória de repouso; o mecanismo permanece dentro da célula de bloco.
+
+Os indicadores X/Z permanecem nos quatro lados da base, x 5..11, y 0..1. A base recuada não precisa encostar
+visualmente no pó de redstone adjacente nesta revisão; isso não muda a leitura de sinal nem cria uma saída nova.

@@ -12,7 +12,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import org.joml.Quaternionf;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 public class GyroscopeItemRenderer extends CustomRenderedItemModelRenderer {
@@ -47,7 +47,7 @@ public class GyroscopeItemRenderer extends CustomRenderedItemModelRenderer {
 
       for (Direction side : GyroscopePose.visibleShafts(variant, mount)) {
          ms.pushPose();
-         ms.mulPose(GyroscopePose.shaft(side, 0.0F, new Quaternionf()));
+         ms.mulPose(GyroscopePose.shaftTransform(variant, side, 0.0F, new Matrix4f()));
          renderer.render(AllPartialModels.SHAFT_HALF.get(), light);
          ms.popPose();
       }

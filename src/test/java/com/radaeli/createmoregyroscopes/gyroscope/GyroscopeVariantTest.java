@@ -115,7 +115,7 @@ class GyroscopeVariantTest {
             assertEquals(new AABB(0, 0, 0, 1, 1, 1), bounds(state));
         }
     }
-    @Test void miniSticksToTheClickedFaceAndFillsHalfOfEachDimension() {
+    @Test void miniSticksToTheClickedFaceWithTheCompactOpenRotorBounds() {
         var block = GyroscopeRegistry.MINI_GYROSCOPE.get();
         var context = mock(BlockPlaceContext.class);
         for (var clicked : Direction.values()) {
@@ -124,11 +124,16 @@ class GyroscopeVariantTest {
             var mount = clicked.getOpposite();
             assertEquals(mount, state.getValue(MiniGyroscopeBlock.FACING));
             var box = bounds(state);
-            assertEquals(.125, box.getXsize() * box.getYsize() * box.getZsize(), 1e-9);
+            int depth = mount.getAxis() == Direction.Axis.Y ? 8 : 10;
+            assertEquals(8 * depth * 8 / 4096.0, box.getXsize() * box.getYsize() * box.getZsize(), 1e-9);
+            assertEquals(depth / 16.0, box.max(mount.getAxis()) - box.min(mount.getAxis()), 1e-9);
             // The box touches the support face and is centered on the other two axes.
             double face = mount.getAxisDirection() == Direction.AxisDirection.POSITIVE ? box.max(mount.getAxis()) : box.min(mount.getAxis());
             assertEquals(mount.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : 0, face);
-            for (var axis : Direction.Axis.values()) if (axis != mount.getAxis()) assertEquals(.5, box.getCenter().get(axis), 1e-9);
+            for (var axis : Direction.Axis.values()) if (axis != mount.getAxis()) {
+                assertEquals(.5, box.getCenter().get(axis), 1e-9);
+                assertEquals(8 / 16.0, box.max(axis) - box.min(axis), 1e-9);
+            }
             for (var side : Direction.values()) {
                 assertEquals(side == mount, block.hasShaftTowards(null, BlockPos.ZERO, state, side));
                 assertEquals(side != mount, block.readsSignalFrom(state, side));
@@ -188,16 +193,35 @@ class GyroscopeVariantTest {
             assertTrue(down.distance(mount.step()) < 1e-5, mount.toString());
         }
     }
-    @Test void compactRotorsSitTowardsTheirMountAndTurnAboutTheirOwnCenter() {
+    @Test void variantRotorsUseTheirExportOffsetAndTurnAboutTheirOwnCenter() {
         for (var mount : Direction.values()) {
             var offset = GyroscopePose.rotorOffset(GyroVariant.MINI, mount);
-            assertTrue(offset.distance(mount.step().mul(3 / 16f)) < 1e-6);
+            assertTrue(offset.distance(mount.step().mul(2 / 16f)) < 1e-6);
             assertTrue(GyroscopePose.compensationPivot(GyroVariant.MINI, mount).distance(offset.add(.5f, .5f, .5f)) < 1e-6);
+            assertArrayEquals(new Direction[]{mount}, GyroscopePose.visibleShafts(GyroVariant.MINI, mount));
+            assertTrue(GyroscopePose.rotorOffset(GyroVariant.SLAB, mount).distance(mount.step().mul(3 / 16f)) < 1e-6);
         }
         // The standard rotor rides 2 px above its model (rim y 9..12) and also turns about its own centre.
         assertTrue(GyroscopePose.rotorOffset(GyroVariant.STANDARD, Direction.DOWN).distance(0, 2 / 16f, 0) < 1e-6);
         assertTrue(GyroscopePose.rotorOffset(GyroVariant.STANDARD, Direction.UP).distance(0, -3 / 16f, 0) < 1e-6);
         assertTrue(GyroscopePose.compensationPivot(GyroVariant.STANDARD, Direction.DOWN).distance(.5f, .5f + 2 / 16f, .5f) < 1e-6);
         assertFalse(GyroscopePose.isGimballed(GyroVariant.INLINE));
+    }
+
+    @Test void shortenedMiniShaftKeepsItsMountingEndAndWidthOnEveryFace() {
+        for (var variant : GyroVariant.values()) for (var side : Direction.values()) {
+            float length = variant == GyroVariant.MINI ? 4 / 16f : .5f;
+            for (float angle : new float[]{0, .7f}) {
+                var transform = GyroscopePose.shaftTransform(variant, side, angle, new org.joml.Matrix4f());
+                var outer = transform.transformPosition(new Vector3f(0, 0, .5f));
+                var inner = transform.transformPosition(new Vector3f());
+                assertTrue(outer.distance(side.step().mul(.5f)) < 1e-6, variant + " " + side + " mounting end");
+                assertTrue(inner.distance(side.step().mul(.5f-length)) < 1e-6, variant + " " + side + " inner end");
+                assertEquals(length, outer.distance(inner), 1e-6);
+                var left = transform.transformPosition(new Vector3f(-2 / 16f, 0, 0));
+                var right = transform.transformPosition(new Vector3f(2 / 16f, 0, 0));
+                assertEquals(4 / 16f, left.distance(right), 1e-6, "Only the length shrinks");
+            }
+        }
     }
 }

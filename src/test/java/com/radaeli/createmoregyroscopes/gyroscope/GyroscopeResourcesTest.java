@@ -39,16 +39,41 @@ class GyroscopeResourcesTest {
             assertTrue(mineable.contains(id),id);
         }
     }
-    @Test void spinningMiniRotorNeverReachesItsBasePlateOnAWallMount() throws Exception {
-        // The rotor center sits 5 px from the mount face and the plate is 2 px thick.
+    @Test void miniRotorHasOnePixelOfClearanceFromEveryFixedPartOnEveryMount() throws Exception {
+        // A sphere covers every spin and attitude compensation, including when mounted on a wall.
         double radius=0;
         for(var element:json("assets/"+NS+"/models/block/mini_gyroscope/rotor.json").getAsJsonArray("elements")) {
             var from=element.getAsJsonObject().getAsJsonArray("from"); var to=element.getAsJsonObject().getAsJsonArray("to");
-            double x=Math.max(Math.abs(from.get(0).getAsDouble()-8),Math.abs(to.get(0).getAsDouble()-8));
-            double z=Math.max(Math.abs(from.get(2).getAsDouble()-8),Math.abs(to.get(2).getAsDouble()-8));
-            radius=Math.max(radius,Math.hypot(x,z));
+            double squared=0;
+            for(int axis=0;axis<3;axis++) {
+                double extent=Math.max(Math.abs(from.get(axis).getAsDouble()-8),Math.abs(to.get(axis).getAsDouble()-8));
+                squared+=extent*extent;
+            }
+            radius=Math.max(radius,Math.sqrt(squared));
         }
-        assertTrue(radius<=3,"Swept radius "+radius);
+        assertTrue(radius>4,"The test must cover the full new rotor");
+        for(var mount:net.minecraft.core.Direction.values()) {
+            var pivot=GyroscopePose.compensationPivot(GyroVariant.MINI,mount).mul(16);
+            var turn=GyroscopePose.mount(mount,new org.joml.Quaternionf());
+            for(var element:json("assets/"+NS+"/models/block/mini_gyroscope/base.json").getAsJsonArray("elements")) {
+                var part=element.getAsJsonObject();
+                var from=part.getAsJsonArray("from"); var to=part.getAsJsonArray("to");
+                var min=new org.joml.Vector3f(Float.POSITIVE_INFINITY);
+                var max=new org.joml.Vector3f(Float.NEGATIVE_INFINITY);
+                for(int corner=0;corner<8;corner++) {
+                    var p=new org.joml.Vector3f();
+                    for(int axis=0;axis<3;axis++) p.setComponent(axis,((corner&(1<<axis))==0 ? from : to).get(axis).getAsFloat());
+                    p.sub(8,8,8).rotate(turn).add(8,8,8);
+                    min.min(p); max.max(p);
+                }
+                double squared=0;
+                for(int axis=0;axis<3;axis++) {
+                    double gap=Math.max(0,Math.max(min.get(axis)-pivot.get(axis),pivot.get(axis)-max.get(axis)));
+                    squared+=gap*gap;
+                }
+                assertTrue(Math.sqrt(squared)-radius>=1-1e-5,part.get("name")+" "+mount+" clearance "+(Math.sqrt(squared)-radius));
+            }
+        }
     }
     @Test void everyPartialModelExistsAndUsesNoUpstreamAssets() throws Exception {
         for(String model:List.of("gyroscope/base","gyroscope/flywheel","gyroscope/indicator","gyroscope_slab/base","gyroscope_slab/rotor",

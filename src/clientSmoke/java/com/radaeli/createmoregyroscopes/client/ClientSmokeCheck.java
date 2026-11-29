@@ -48,9 +48,14 @@ public final class ClientSmokeCheck {
             for(var state:block.getStateDefinition().getPossibleStates()) {
                 var model=mc.getBlockRenderer().getBlockModel(state);
                 require(model!=missing,"block model "+state);
-                // Baked geometry must occupy the same box as the block, which proves the blockstate rotations.
+                // Enclosed models fill their collision box. The open mini needs its neutral rotor as well.
                 var expected=state.getCollisionShape(mc.level,BlockPos.ZERO,CollisionContext.empty()).bounds();
-                var actual=bakedBounds(mc,state);
+                var actual=bakedBounds(model,state,new org.joml.Vector3f());
+                if(variant==GyroVariant.MINI) {
+                    var mount=((GyroBlock)block).mountDirection(state);
+                    var offset=GyroscopePose.rotorOffset(variant,mount);
+                    actual=actual.minmax(bakedBounds(GyroscopePartialModels.rotor(variant).get(),null,offset));
+                }
                 require(close(expected,actual),"baked bounds "+state+" expected "+expected+" got "+actual);
                 var be=new GyroscopeBlockEntity(GyroscopeRegistry.GYROSCOPE_ENTITY.get(),BlockPos.ZERO,state);
                 require(mc.getBlockEntityRenderDispatcher().getRenderer(be) instanceof GyroscopeRenderer,"block renderer "+state);
@@ -66,8 +71,7 @@ public final class ClientSmokeCheck {
         }
     }
 
-    private static AABB bakedBounds(Minecraft mc,BlockState state) {
-        var model=mc.getBlockRenderer().getBlockModel(state);
+    private static AABB bakedBounds(net.minecraft.client.resources.model.BakedModel model,BlockState state,org.joml.Vector3f offset) {
         double[] min={9,9,9}, max={-9,-9,-9};
         var sides=new ArrayList<net.minecraft.core.Direction>(List.of(net.minecraft.core.Direction.values()));
         sides.add(null);
@@ -75,7 +79,7 @@ public final class ClientSmokeCheck {
             for(var quad:model.getQuads(state,side,RandomSource.create())) {
                 int[] data=quad.getVertices();
                 for(int vertex=0;vertex<4;vertex++) for(int axis=0;axis<3;axis++) {
-                    float value=Float.intBitsToFloat(data[vertex*8+axis]);
+                    float value=Float.intBitsToFloat(data[vertex*8+axis])+offset.get(axis);
                     min[axis]=Math.min(min[axis],value); max[axis]=Math.max(max[axis],value);
                 }
             }
@@ -92,6 +96,9 @@ public final class ClientSmokeCheck {
     static void finish(Minecraft mc) throws Exception {
         var json=new com.google.gson.JsonObject();
         json.addProperty("status","passed");
+        json.addProperty("backend",dev.engine_room.flywheel.api.backend.Backend.REGISTRY.getId(
+                dev.engine_room.flywheel.api.backend.BackendManager.currentBackend()).toString());
+        json.addProperty("visualization",dev.engine_room.flywheel.api.visualization.VisualizationManager.supportsVisualization(mc.level));
         var list=new com.google.gson.JsonArray(); checks.forEach(list::add); json.add("checks",list);
         Files.writeString(Path.of("gyroscope-client-smoke.json"),new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(json));
         LoggerFactory.getLogger(CreateMoreGyroscopes.MOD_ID).info("GYROSCOPE_CLIENT_SMOKE_PASSED: {}",checks);

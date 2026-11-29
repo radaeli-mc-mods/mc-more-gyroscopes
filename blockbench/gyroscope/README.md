@@ -3,8 +3,8 @@
 Follows [`docs/visual-design-guide.md`](../../docs/visual-design-guide.md) (mandatory for any appearance change).
 
 Design line C, "open lattice": an industrial-iron girder cage (base frame with a cross of stubs, four girder
-columns, top frame) around a brass spoked rotor. Mini uses line A (workshop gimbal) and slab line B (armoured
-housing); those models are not done yet.
+columns, top frame) around a brass spoked rotor. Mini uses revised line A ([compact open rotor](../mini_gyroscope/README.md));
+slab line B (armoured housing) is not done yet.
 
 ## Design rules
 
@@ -36,7 +36,8 @@ The exporter moves the `rotor_*` cubes down `ROTOR_DROP` (2 px) into `flywheel.j
 ```powershell
 node blockbench/gyroscope/export-assets.mjs
 node blockbench/gyroscope/render-preview.mjs
-./gradlew build -PclientSmokeTest
+.\gradlew.bat build
+.\gradlew.bat runClient -PclientSmokeTest
 ```
 
 `reference/` holds Create textures and models extracted from the Create jar for previews only; Create's assets are

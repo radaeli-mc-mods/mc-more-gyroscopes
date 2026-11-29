@@ -19,6 +19,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Con
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Quaternionf;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 public class GyroscopeRenderer extends SafeBlockEntityRenderer<GyroscopeBlockEntity> {
@@ -61,12 +62,14 @@ public class GyroscopeRenderer extends SafeBlockEntityRenderer<GyroscopeBlockEnt
          ms.popPose();
 
          for (Direction side : GyroscopePose.visibleShafts(variant, mount)) {
+            ms.pushPose();
+            ms.translate(0.5F, 0.5F, 0.5F);
+            ms.mulPose(GyroscopePose.shaftTransform(variant, side, shaftAngle, new Matrix4f()));
+            ms.translate(-0.5F, -0.5F, -0.5F);
             CachedBuffers.partial(AllPartialModels.SHAFT_HALF, state)
-               .translate(0.5F, 0.5F, 0.5F)
-               .rotate(GyroscopePose.shaft(side, shaftAngle, new Quaternionf()))
-               .translate(-0.5F, -0.5F, -0.5F)
                .light(light)
                .renderInto(ms, vb);
+            ms.popPose();
          }
       }
    }

@@ -83,7 +83,22 @@ final class SmokeWorld {
             });
         }
         shot(mc, 470, "items.png");
-        if (ticks == 490) ClientSmokeCheck.finish(mc);
+        if (ticks == 490) run(server, SmokeWorld::buildMiniWorkshop);
+        view(mc, server, 500, 24.5, -54.25, 14.8, 22);
+        shot(mc, 540, "mini-workshop-connected.png");
+        view(mc, server, 545, 27.5, -54.25, 14.8, 22);
+        shot(mc, 585, "mini-workshop-unconnected.png");
+        view(mc, server, 590, 24.5, -55.9, 14.4, -5);
+        shot(mc, 630, "mini-workshop-socket.png");
+        if (ticks == 650) {
+            run(server, level -> {
+                var mini = (GyroscopeBlockEntity) level.getBlockEntity(new BlockPos(24, Y + 2, 12));
+                ClientSmokeCheck.require(mini != null && mini.getOwnSignalX() == 15 && mini.getOwnSignalZ() == 15,
+                        "mini workshop X/Z strips receive full signal");
+                ClientSmokeCheck.checks.add("mini workshop: exposed shaft, unconnected socket, powered X/Z strips and close-up screenshots");
+            });
+            ClientSmokeCheck.finish(mc);
+        }
         if (ticks > 1200) throw new IllegalStateException("Gyroscope client smoke timed out");
     }
 
@@ -170,6 +185,19 @@ final class SmokeWorld {
             }
         }
         ClientSmokeCheck.checks.add("kinetics: " + ROW.size() + " placements at 256 RPM, inline passthrough on X, Y and Z");
+    }
+
+    private static void buildMiniWorkshop(ServerLevel level) {
+        var connected = new BlockPos(24, Y + 2, 12);
+        motor(level, connected.below(2), Direction.UP);
+        level.setBlock(connected.below(), AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS, Direction.Axis.Y), 3);
+        level.setBlock(connected, GyroscopeRegistry.MINI_GYROSCOPE.get().defaultBlockState(), 3);
+        level.setBlock(connected.east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+        level.setBlock(connected.north(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+        var unconnected = connected.east(3);
+        level.setBlock(unconnected.below(2), AllBlocks.INDUSTRIAL_IRON_BLOCK.getDefaultState(), 3);
+        level.setBlock(unconnected.below(), AllBlocks.INDUSTRIAL_IRON_BLOCK.getDefaultState(), 3);
+        level.setBlock(unconnected, GyroscopeRegistry.MINI_GYROSCOPE.get().defaultBlockState(), 3);
     }
 
     /** A 3x3 platform with one gyroscope of each shape on its corners, powered or not. */

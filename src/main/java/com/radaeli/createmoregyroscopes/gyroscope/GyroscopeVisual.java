@@ -20,6 +20,7 @@ import java.util.function.Consumer;
 import net.minecraft.core.Direction;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 public class GyroscopeVisual extends AbstractBlockEntityVisual<GyroscopeBlockEntity> implements SimpleDynamicVisual {
@@ -46,10 +47,13 @@ public class GyroscopeVisual extends AbstractBlockEntityVisual<GyroscopeBlockEnt
          .translatePosition(offset.x, offset.y, offset.z);
       this.shaftSides = GyroscopePose.visibleShafts(this.variant, this.mount);
       this.shafts = new OrientedInstance[this.shaftSides.length];
+      var shaftModel = this.variant == GyroVariant.MINI
+         ? Models.partial(AllPartialModels.SHAFT_HALF, this.variant, GyroscopeVisual::transformShaft)
+         : Models.partial(AllPartialModels.SHAFT_HALF);
 
       for (int i = 0; i < this.shafts.length; i++) {
          this.shafts[i] = ((OrientedInstance)this.instancerProvider()
-               .instancer(InstanceTypes.ORIENTED, Models.partial(AllPartialModels.SHAFT_HALF))
+               .instancer(InstanceTypes.ORIENTED, shaftModel)
                .createInstance())
             .position(this.getVisualPosition());
       }
@@ -58,6 +62,13 @@ public class GyroscopeVisual extends AbstractBlockEntityVisual<GyroscopeBlockEnt
       this.lit[0] = this.rotor;
       System.arraycopy(this.shafts, 0, this.lit, 1, this.shafts.length);
       this.relight(this.lit);
+   }
+
+   /** Transform Create's mesh in memory; never copy its model or texture into our assets. */
+   private static void transformShaft(GyroVariant variant, com.mojang.blaze3d.vertex.PoseStack pose) {
+      pose.translate(0.5F, 0.5F, 0.5F);
+      pose.mulPose(GyroscopePose.shaftTransform(variant, Direction.SOUTH, 0, new Matrix4f()));
+      pose.translate(-0.5F, -0.5F, -0.5F);
    }
 
    public void beginFrame(Context context) {
