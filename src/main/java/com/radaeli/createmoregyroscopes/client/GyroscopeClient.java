@@ -17,7 +17,7 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
 
-@EventBusSubscriber(modid = CreateMoreGyroscopes.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = CreateMoreGyroscopes.MOD_ID, value = Dist.CLIENT)
 public final class GyroscopeClient {
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {

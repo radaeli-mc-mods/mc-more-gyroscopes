@@ -141,6 +141,9 @@ tasks.withType(JavaCompile).configureEach {
 
 test {
     useJUnitPlatform()
+    outputs.doNotCacheIf('Gradle 8.11.1 can fail to pack binary test results on Windows') {
+        System.getProperty('os.name').startsWith('Windows')
+    }
     workingDir layout.buildDirectory.dir('unit-test-work')
     doFirst { workingDir.mkdirs() }
 }
