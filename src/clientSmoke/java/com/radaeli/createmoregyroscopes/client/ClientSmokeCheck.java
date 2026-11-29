@@ -48,10 +48,10 @@ public final class ClientSmokeCheck {
             for(var state:block.getStateDefinition().getPossibleStates()) {
                 var model=mc.getBlockRenderer().getBlockModel(state);
                 require(model!=missing,"block model "+state);
-                // Enclosed models fill their collision box. The open mini needs its neutral rotor as well.
+                // The compact variants include their neutral rotor in the bounds comparison.
                 var expected=state.getCollisionShape(mc.level,BlockPos.ZERO,CollisionContext.empty()).bounds();
                 var actual=bakedBounds(model,state,new org.joml.Vector3f());
-                if(variant==GyroVariant.MINI) {
+                if(variant==GyroVariant.MINI || variant==GyroVariant.SLAB) {
                     var mount=((GyroBlock)block).mountDirection(state);
                     var offset=GyroscopePose.rotorOffset(variant,mount);
                     actual=actual.minmax(bakedBounds(GyroscopePartialModels.rotor(variant).get(),null,offset));

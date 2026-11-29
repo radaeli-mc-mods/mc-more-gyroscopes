@@ -47,7 +47,7 @@ public class GyroscopeVisual extends AbstractBlockEntityVisual<GyroscopeBlockEnt
          .translatePosition(offset.x, offset.y, offset.z);
       this.shaftSides = GyroscopePose.visibleShafts(this.variant, this.mount);
       this.shafts = new OrientedInstance[this.shaftSides.length];
-      var shaftModel = this.variant == GyroVariant.MINI
+      var shaftModel = GyroscopePose.shaftScale(this.variant) != 1
          ? Models.partial(AllPartialModels.SHAFT_HALF, this.variant, GyroscopeVisual::transformShaft)
          : Models.partial(AllPartialModels.SHAFT_HALF);
 

@@ -3,6 +3,7 @@ package com.radaeli.createmoregyroscopes.gyroscope;
 import com.google.gson.*;
 import com.radaeli.createmoregyroscopes.GyroscopeConfig;
 import com.radaeli.createmoregyroscopes.GyroscopeRegistry;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import java.io.*;
@@ -39,10 +40,20 @@ class GyroscopeResourcesTest {
             assertTrue(mineable.contains(id),id);
         }
     }
-    @Test void miniRotorHasOnePixelOfClearanceFromEveryFixedPartOnEveryMount() throws Exception {
+    @Test void compactRotorsHaveOnePixelOfClearanceFromEveryFixedPartOnEveryMount() throws Exception {
+        assertGimballedClearance(GyroVariant.MINI, Direction.values());
+        assertGimballedClearance(GyroVariant.SLAB, Direction.DOWN, Direction.UP);
+    }
+
+    private static void assertGimballedClearance(GyroVariant variant, Direction... mounts) throws Exception {
         // A sphere covers every spin and attitude compensation, including when mounted on a wall.
+        String models = "assets/" + NS + "/models/block/" + variant.id + "/";
+        var rotor = json(models + "rotor.json").getAsJsonArray("elements");
+        var frame = json(models + "base.json").getAsJsonArray("elements");
+        assertTrue(rotor.size() <= 10, "Rotor cube budget: " + variant);
+        assertTrue(frame.size() <= 20, "Fixed cube budget: " + variant);
         double radius=0;
-        for(var element:json("assets/"+NS+"/models/block/mini_gyroscope/rotor.json").getAsJsonArray("elements")) {
+        for(var element:rotor) {
             var from=element.getAsJsonObject().getAsJsonArray("from"); var to=element.getAsJsonObject().getAsJsonArray("to");
             double squared=0;
             for(int axis=0;axis<3;axis++) {
@@ -51,11 +62,11 @@ class GyroscopeResourcesTest {
             }
             radius=Math.max(radius,Math.sqrt(squared));
         }
-        assertTrue(radius>4,"The test must cover the full new rotor");
-        for(var mount:net.minecraft.core.Direction.values()) {
-            var pivot=GyroscopePose.compensationPivot(GyroVariant.MINI,mount).mul(16);
+        assertEquals(Math.sqrt(21), radius, 1e-6, "Radius around the exported centre: " + variant);
+        for(var mount:mounts) {
+            var pivot=GyroscopePose.compensationPivot(variant,mount).mul(16);
             var turn=GyroscopePose.mount(mount,new org.joml.Quaternionf());
-            for(var element:json("assets/"+NS+"/models/block/mini_gyroscope/base.json").getAsJsonArray("elements")) {
+            for(var element:frame) {
                 var part=element.getAsJsonObject();
                 var from=part.getAsJsonArray("from"); var to=part.getAsJsonArray("to");
                 var min=new org.joml.Vector3f(Float.POSITIVE_INFINITY);
@@ -71,7 +82,7 @@ class GyroscopeResourcesTest {
                     double gap=Math.max(0,Math.max(min.get(axis)-pivot.get(axis),pivot.get(axis)-max.get(axis)));
                     squared+=gap*gap;
                 }
-                assertTrue(Math.sqrt(squared)-radius>=1-1e-5,part.get("name")+" "+mount+" clearance "+(Math.sqrt(squared)-radius));
+                assertTrue(Math.sqrt(squared)-radius>=1-1e-5,variant+" "+part.get("name")+" "+mount+" clearance "+(Math.sqrt(squared)-radius));
             }
         }
     }
@@ -112,7 +123,7 @@ class GyroscopeResourcesTest {
         }
     }
     @Test void everyPartialModelExistsAndUsesNoUpstreamAssets() throws Exception {
-        for(String model:List.of("gyroscope/base","gyroscope/flywheel","gyroscope/indicator","gyroscope_slab/base","gyroscope_slab/rotor",
+        for(String model:List.of("gyroscope/base","gyroscope/flywheel","gyroscope/indicator","gyroscope_slab/base","gyroscope_slab/rotor","gyroscope_slab/indicator",
                 "inline_gyroscope/base","inline_gyroscope/rotor","inline_gyroscope/indicator","mini_gyroscope/base","mini_gyroscope/rotor","mini_gyroscope/indicator")) {
             var data=json("assets/"+NS+"/models/block/"+model+".json");
             assertFalse(data.getAsJsonArray("elements").isEmpty());

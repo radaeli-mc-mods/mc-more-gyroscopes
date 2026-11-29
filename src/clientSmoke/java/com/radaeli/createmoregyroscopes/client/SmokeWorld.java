@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -37,6 +38,7 @@ import org.joml.Vector3d;
 /** In-world part of the client smoke check. */
 final class SmokeWorld {
     private static final int Y = -56;
+    private static final BlockPos SLAB_WORKSHOP = new BlockPos(44, Y + 2, 12);
     private static final double TILT = Math.toRadians(30);
     private record Placed(String name, BlockPos pos, BlockState state, BlockPos downstream) {}
     private static final List<Placed> ROW = new ArrayList<>();
@@ -82,7 +84,9 @@ final class SmokeWorld {
                 player.teleportTo(level, 4.5, -54, 8, 180, -20);
             });
         }
+        if (ticks == 460) mc.setScreen(new InventoryScreen(mc.player));
         shot(mc, 470, "items.png");
+        if (ticks == 475) mc.setScreen(null);
         if (ticks == 490) run(server, SmokeWorld::buildMiniWorkshop);
         view(mc, server, 500, 24.5, -54.25, 14.8, 22);
         shot(mc, 540, "mini-workshop-connected.png");
@@ -99,13 +103,13 @@ final class SmokeWorld {
             });
             run(server, SmokeWorld::buildInlineWorkshop);
         }
-        inlineView(mc,server,660,31.2,-54.3,14.8,210,20);
+        view(mc,server,660,31.2,-54.3,14.8,210,20);
         shot(mc,700,"inline-workshop-connected.png");
-        inlineView(mc,server,705,34.2,-54.3,14.8,210,20);
+        view(mc,server,705,34.2,-54.3,14.8,210,20);
         shot(mc,745,"inline-workshop-unconnected.png");
-        inlineView(mc,server,750,35.5,-54.2,14.4,180,12);
+        view(mc,server,750,35.5,-54.2,14.4,180,12);
         shot(mc,790,"inline-workshop-socket.png");
-        inlineView(mc,server,795,37.2,-54.1,14.8,210,26);
+        view(mc,server,795,37.2,-54.1,14.8,210,26);
         shot(mc,835,"inline-workshop-powered-y.png");
         if (ticks == 850) {
             run(server, level -> {
@@ -118,6 +122,26 @@ final class SmokeWorld {
                 ClientSmokeCheck.require(vertical!=null&&Math.abs(vertical.getSpeed())==256&&vertical.getOwnSignalX()==15&&vertical.getOwnSignalZ()==15,
                         "inline mirrored flange strips receive X/Z signal");
                 ClientSmokeCheck.checks.add("inline workshop: connected/unconnected spool, exposed sockets, powered flange strips, through-shaft and close-up screenshots");
+            });
+            run(server, SmokeWorld::buildSlabWorkshop);
+        }
+        view(mc, server, 860, 44.5, -54.95, 14.3, 12);
+        shot(mc, 900, "slab-workshop-floor.png");
+        view(mc, server, 905, 47.5, -55.8, 14.3, -12);
+        shot(mc, 945, "slab-workshop-ceiling.png");
+        view(mc, server, 950, 50.5, -56.55, 14.3, -24);
+        shot(mc, 990, "slab-workshop-socket.png");
+        view(mc, server, 995, 49.35, -54.45, 14.2, 214, 25);
+        shot(mc, 1035, "slab-workshop-well.png");
+        if (ticks == 1045) {
+            run(server, level -> {
+                var floor = (GyroscopeBlockEntity) level.getBlockEntity(SLAB_WORKSHOP);
+                var ceiling = (GyroscopeBlockEntity) level.getBlockEntity(SLAB_WORKSHOP.east(3));
+                ClientSmokeCheck.require(floor != null && Math.abs(floor.getSpeed()) == 256
+                        && floor.getOwnSignalX() == 15, "slab floor shaft and X signal");
+                ClientSmokeCheck.require(ceiling != null && Math.abs(ceiling.getSpeed()) == 256
+                        && ceiling.getOwnSignalZ() == 15, "slab ceiling shaft and Z signal");
+                ClientSmokeCheck.checks.add("slab workshop: connected floor and ceiling, exposed socket, powered X/Z strips and close-up screenshots");
             });
             ClientSmokeCheck.finish(mc);
         }
@@ -138,29 +162,23 @@ final class SmokeWorld {
     }
 
     private static void view(Minecraft mc, MinecraftServer server, int at, double x, double y, double z, float pitch) {
+        view(mc, server, at, x, y, z, 180, pitch);
+    }
+
+    private static void view(Minecraft mc, MinecraftServer server, int at, double x, double y, double z, float yaw, float pitch) {
         if (ticks != at) return;
         mc.options.hideGui = true;
         run(server, level -> {
             var player = server.getPlayerList().getPlayers().getFirst();
             player.getAbilities().flying = true;
             player.onUpdateAbilities();
-            player.teleportTo(level, x, y, z, 180, pitch);
+            player.teleportTo(level, x, y, z, yaw, pitch);
         });
     }
 
     private static void shot(Minecraft mc, int at, String name) {
         if (ticks != at) return;
         Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), message -> {});
-    }
-
-    private static void inlineView(Minecraft mc,MinecraftServer server,int at,double x,double y,double z,float yaw,float pitch) {
-        if(ticks!=at) return;
-        mc.options.hideGui=true;
-        run(server,level->{
-            var player=server.getPlayerList().getPlayers().getFirst();
-            player.getAbilities().flying=true; player.onUpdateAbilities();
-            player.teleportTo(level,x,y,z,yaw,pitch);
-        });
     }
 
     private static void motor(ServerLevel level, BlockPos pos, Direction facing) {
@@ -248,6 +266,21 @@ final class SmokeWorld {
         level.setBlock(vertical.above(),AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS,Direction.Axis.Y),3);
         level.setBlock(vertical.east(),Blocks.REDSTONE_BLOCK.defaultBlockState(),3);
         level.setBlock(vertical.north(),Blocks.REDSTONE_BLOCK.defaultBlockState(),3);
+    }
+
+    private static void buildSlabWorkshop(ServerLevel level) {
+        var floor = SLAB_WORKSHOP;
+        var ceiling = floor.east(3);
+        var slab = GyroscopeRegistry.SLAB_GYROSCOPE.get().defaultBlockState();
+        motor(level, floor.below(2), Direction.UP);
+        level.setBlock(floor.below(), AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS, Direction.Axis.Y), 3);
+        level.setBlock(floor, slab, 3);
+        level.setBlock(floor.east(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+        motor(level, ceiling.above(2), Direction.DOWN);
+        level.setBlock(ceiling.above(), AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS, Direction.Axis.Y), 3);
+        level.setBlock(ceiling, slab.setValue(GyroscopeBlock.FACING, Direction.UP), 3);
+        level.setBlock(ceiling.north(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+        level.setBlock(floor.east(6), slab, 3);
     }
 
     /** A 3x3 platform with one gyroscope of each shape on its corners, powered or not. */

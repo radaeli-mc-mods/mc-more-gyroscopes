@@ -26,7 +26,7 @@ compartilhado da seção 3.
 | --- | --- | --- | --- |
 | Gyroscope (normal) | **C — treliça aberta** | Gaiola de vigas (quadro na base com cruz de travessas, 4 colunas, quadro no topo) em volta de um rotor de latão com raios. O shaft do Create sobe exposto do colar até o cubo do rotor. | Feito |
 | Mini | **A revisada — rotor aberto compacto** | Rotor exposto sobre um pé de mancal estreito com indicador de redstone. Sem armação externa, montantes ou pinos; shaft encurtado. | Feito |
-| Slab | **B — carcaça blindada** | Caixa de industrial iron com rebites nos cantos e o rotor num poço aberto em cima. Janela de inspeção nas laterais mostra o shaft subindo até o rotor. | A fazer |
+| Slab | **B — carcaça blindada** | Caixa de industrial iron com rebites nos cantos e o rotor num poço aberto em cima. Janelas de inspeção mostram o shaft subindo até o rotor. | Feito |
 | Inline | **A — carretel aberto** | Duas placas de mancal de ferro, ligadas por duas longarinas inferiores, enquadram um rotor de latão aberto. O shaft real atravessa o conjunto e aparece nas duas pontas. Escolhida em 2026-11-29. | Feito |
 
 Quando precisar de uma linha nova, apresente **3 opções** em isométrico com medidas em pixels de bloco, cada uma
@@ -34,8 +34,8 @@ com prós, contras e como resolve os princípios 2 e 3, e deixe o usuário escol
 
 ## 3. Vocabulário formal
 
-- **Viga de industrial iron:** seção de 2 px (base de 3 px de altura quando carrega a faixa de redstone; exceção
-  aprovada para o mini: base de 2 px), com
+- **Viga de industrial iron:** seção de 2 px (base de 3 px de altura quando carrega a faixa de redstone; o mini
+  tem base de 2 px e o slab tem soleiras de 2 px), com
   aresta clara em cima, rebites nas pontas e aresta escura embaixo.
 - **Coluna de viga (girder):** 2×2 px, borda esquerda clara e uma fileira de rebites a cada 3 px, como o
   `girder_pole` do Create.
@@ -90,16 +90,15 @@ Ficam fora da paleta: cores saturadas, prata fria como material dominante e text
 - **O eixo é o shaft do Create.** O renderer desenha o meio-shaft do Create (`AllPartialModels.SHAFT_HALF`,
   4×4 em x 6..10, z 6..10) da face de montagem até o centro do bloco, inclusive no item
   (`GyroscopePose.visibleShafts`). Não modele um eixo falso: deixe esse shaft à vista e leve o cubo do rotor até
-  ele (no normal, o cubo começa em y 8). **Exceção aprovada para o mini:** o mesmo meio-shaft é encurtado em
+  ele (no normal, o cubo começa em y 8). **Exceção aprovada para o mini e o slab:** o mesmo meio-shaft é encurtado em
   runtime somente no comprimento, para 4 px, mantendo a seção 4×4 e a ponta externa na face de montagem.
   A transformação é compartilhada entre item, renderer vanilla e malha Flywheel; nenhum asset do Create é copiado.
 - **Nunca cubra o shaft com geometria coplanar.** Furos e colares têm 1 px de folga para o shaft girar sem cortar
   e sem z-fighting.
 - **A face de montagem mostra o encaixe**: um anel de latão em volta do furo, visível quando se olha a junção por
   baixo ou de lado.
-- O mini mostra o meio-shaft real encurtado do Create: o encaixe tem furo 5..11 e o pé de mancal termina em y 2,
-  deixando o shaft exposto até o cubo em y 4. Só o slab ainda esconde o shaft (`visibleShafts` vazio);
-  ao modelá-lo, mantenha a conexão legível pela janela de inspeção e ajuste `visibleShafts` se necessário.
+- No mini e no slab, o encaixe tem furo 5..11 e o meio-shaft vai até o cubo em y 4. No mini fica exposto
+  acima do pé de mancal. No slab fica visível pelas janelas de inspeção e pelo encaixe na face de montagem.
 
 ## 7. Pintura
 
@@ -178,7 +177,7 @@ A fonte é `blockbench/gyroscope/gyroscope.bbmodel`. Os detalhes do fluxo estão
 Fonte: `blockbench/mini_gyroscope/mini_gyroscope.bbmodel`; fluxo em `blockbench/mini_gyroscope/README.md`.
 Revisão compacta escolhida pelo usuário em 2026-11-28 e baixada em 2026-11-29: **8×8×8 px no chão**, com base de 8×2×8 px,
 shaft de 4 px e rotor aberto. Esta linha substitui o cardan externo de oficina, removendo montantes, anel externo
-e pinos. São exceções exclusivas do mini à base de 3 px e ao shaft até o centro do bloco.
+e pinos. O pé e o shaft seguem as medidas compactas das seções 3 e 6.
 
 | Peça | Cubos | Medidas (mount DOWN) |
 | --- | --- | --- |
@@ -225,3 +224,24 @@ Não há compensação de inclinação relativa à carcaça no inline.
 A seleção e a colisão medem **14×14 px de seção e 16 px ao longo do shaft**, orientadas com cada blockstate.
 As faixas X/Z ficam nas quatro bordas laterais de ambas as placas, y 0..1 e 15..16. São exportadas para um
 partial próprio: não usam as faixas do gyroscope normal, que ficam no limite de um bloco inteiro.
+
+## 15. Ficha do slab gyroscope
+
+Fonte `blockbench/gyroscope_slab/gyroscope_slab.bbmodel`. Fluxo em `blockbench/gyroscope_slab/README.md`.
+A linha **B — carcaça blindada** ocupa **16×8×16 px**, com cantos rebitados e quatro janelas de inspeção.
+O modelo está em mount `DOWN` e a carcaça gira 180° sobre X no teto.
+
+| Peça | Cubos | Medidas (mount DOWN) |
+| --- | --- | --- |
+| Cantos rebitados | 4 | Seção 4×4 px, y 0..8 |
+| Soleiras e bordas do poço | 8 | Seção 2×2 px, y 0..2 e 6..8, deixando janelas de 8×4 px |
+| Fundo e encaixe | 6 | y 0..1, furo x/z 5..11 e anel de latão voltado ao mount |
+| Aro e raios | 8 | Aro externo de 8×8 px, chanfros em degrau de 2 px, y 5..7 |
+| Cubo | 1 | Ferro, x/z 6..10, y 4..8, centro (8, 6, 8) |
+
+O meio-shaft do Create tem 4 px de comprimento e conserva a seção 4×4. O rotor exporta em torno de (8, 8, 8)
+com `ROTOR_DROP = -2`. `GyroscopePose` desloca o rotor e o pivô 2 px em direção ao mount. A varredura esférica
+é √21 ≈ 4,583 px e o canto mais próximo está a √32 ≈ 5,657 px, deixando **1,074 px** de folga. O rotor pode
+passar pela abertura do poço durante a inclinação. A seleção e a colisão acompanham o envelope de meia laje.
+
+As faixas X/Z ficam no centro das quatro soleiras, entre y 1 e 2, 0,01 px sobre as ranhuras.

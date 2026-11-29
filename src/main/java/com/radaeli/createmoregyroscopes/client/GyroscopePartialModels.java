@@ -9,6 +9,7 @@ public final class GyroscopePartialModels {
     public static final PartialModel GYROSCOPE_FLYWHEEL = model("gyroscope/flywheel");
     public static final PartialModel GYROSCOPE_INDICATOR = model("gyroscope/indicator");
     public static final PartialModel SLAB_ROTOR = model("gyroscope_slab/rotor");
+    public static final PartialModel SLAB_INDICATOR = model("gyroscope_slab/indicator");
     public static final PartialModel INLINE_ROTOR = model("inline_gyroscope/rotor");
     public static final PartialModel INLINE_INDICATOR = model("inline_gyroscope/indicator");
     public static final PartialModel MINI_ROTOR = model("mini_gyroscope/rotor");
@@ -23,12 +24,13 @@ public final class GyroscopePartialModels {
         };
     }
 
-    /** Recessed mini/inline bearings have their own strips; full-footprint plates share the standard ones. */
+    /** Each housing has strips positioned over its own grooves. */
     public static PartialModel indicator(GyroVariant variant) {
         return switch (variant) {
+            case STANDARD -> GYROSCOPE_INDICATOR;
+            case SLAB -> SLAB_INDICATOR;
             case MINI -> MINI_INDICATOR;
             case INLINE -> INLINE_INDICATOR;
-            default -> GYROSCOPE_INDICATOR;
         };
     }
 

@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import java.util.ArrayList;
+import java.util.List;
 import org.joml.Matrix3d;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -200,12 +201,13 @@ class GyroscopeVariantTest {
         }
     }
     @Test void variantRotorsUseTheirExportOffsetAndTurnAboutTheirOwnCenter() {
-        for (var mount : Direction.values()) {
-            var offset = GyroscopePose.rotorOffset(GyroVariant.MINI, mount);
-            assertTrue(offset.distance(mount.step().mul(2 / 16f)) < 1e-6);
-            assertTrue(GyroscopePose.compensationPivot(GyroVariant.MINI, mount).distance(offset.add(.5f, .5f, .5f)) < 1e-6);
-            assertArrayEquals(new Direction[]{mount}, GyroscopePose.visibleShafts(GyroVariant.MINI, mount));
-            assertTrue(GyroscopePose.rotorOffset(GyroVariant.SLAB, mount).distance(mount.step().mul(3 / 16f)) < 1e-6);
+        for (var variant : List.of(GyroVariant.MINI, GyroVariant.SLAB)) {
+            for (var mount : Direction.values()) {
+                var offset = GyroscopePose.rotorOffset(variant, mount);
+                assertTrue(offset.distance(mount.step().mul(2 / 16f)) < 1e-6);
+                assertTrue(GyroscopePose.compensationPivot(variant, mount).distance(offset.add(.5f, .5f, .5f)) < 1e-6);
+                assertArrayEquals(new Direction[]{mount}, GyroscopePose.visibleShafts(variant, mount));
+            }
         }
         // The standard rotor rides 2 px above its model (rim y 9..12) and also turns about its own centre.
         assertTrue(GyroscopePose.rotorOffset(GyroVariant.STANDARD, Direction.DOWN).distance(0, 2 / 16f, 0) < 1e-6);
@@ -214,9 +216,9 @@ class GyroscopeVariantTest {
         assertFalse(GyroscopePose.isGimballed(GyroVariant.INLINE));
     }
 
-    @Test void shortenedMiniShaftKeepsItsMountingEndAndWidthOnEveryFace() {
+    @Test void shortenedShaftsKeepTheirMountingEndAndWidthOnEveryFace() {
         for (var variant : GyroVariant.values()) for (var side : Direction.values()) {
-            float length = variant == GyroVariant.MINI ? 4 / 16f : .5f;
+            float length = variant == GyroVariant.MINI || variant == GyroVariant.SLAB ? 4 / 16f : .5f;
             for (float angle : new float[]{0, .7f}) {
                 var transform = GyroscopePose.shaftTransform(variant, side, angle, new org.joml.Matrix4f());
                 var outer = transform.transformPosition(new Vector3f(0, 0, .5f));
