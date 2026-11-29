@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/radaeli-mc-mods/mc-ci/main/schemas/mod-pipeline.schema.json",
+  "displayName": "Create: More Gyroscopes",
+  "java": [21],
+  "checks": ["check"],
+  "curseforge": {
+    "projectId": "1840426",
+    "releaseType": "beta"
+  },
+  "targets": [
+    {
+      "id": "neoforge-1.21.1",
+      "task": "assemble",
+      "files": ["build/libs/create_more_gyroscopes-*.jar"],
+      "loaders": ["neoforge"],
+      "gameVersions": ["1.21.1"],
+      "java": 21,
+      "dependencies": [
+        "create(required){curseforge:328085}",
+        "sable(required){curseforge:1312371}",
+        "aeronautics_bundled(required){curseforge:676721}"
+      ]
+    }
+  ]
+}

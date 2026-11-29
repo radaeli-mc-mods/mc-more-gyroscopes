@@ -29,6 +29,15 @@ repositories {
     maven { url = 'https://maven.createmod.net' }
     maven { url = 'https://maven.ithundxr.dev/snapshots' }
     maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+    exclusiveContent {
+        forRepository {
+            maven {
+                url = 'https://cursemaven.com'
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeModule 'curse.maven', 'create-aeroworks-1522473' }
+    }
 }
 
 // Same local baselines as Aeronautics: Fly by Instruments; never bundled in our JAR.
@@ -49,7 +58,7 @@ def extractTasks = []
         into destination
     })
     dependencies {
-        implementation resolved
+        implementation files(resolved)
         compileOnly files { fileTree(destination.get().asFile) { include '*.jar' } }
         testRuntimeOnly files { fileTree(destination.get().asFile) { include '*.jar' } }
     }
@@ -63,16 +72,22 @@ dependencies {
 
 // Differential tests run the upstream bytecode as an independent oracle.
 // Only the controller, BE and config classes are extracted, never assets or mod metadata.
-def upstreamJar = file(providers.gradleProperty('aeroworks_reference_jar').getOrElse('../cc-aeroworks/aeroworks-1.5.0.jar'))
+def upstreamOverride = providers.gradleProperty('aeroworks_reference_jar')
+def localUpstreamJar = file(upstreamOverride.getOrElse('../cc-aeroworks/aeroworks-1.5.0.jar'))
+def upstreamReference = upstreamOverride.isPresent() || localUpstreamJar.isFile()
+        ? files(localUpstreamJar)
+        : configurations.detachedConfiguration(dependencies.create('curse.maven:create-aeroworks-1522473:8743051@jar'))
+
 def upstreamCode = tasks.register('upstreamReferenceCode', Zip) {
-    from { zipTree(upstreamJar) }
+    inputs.files(upstreamReference).withPathSensitivity(PathSensitivity.NONE)
+    from { zipTree(upstreamReference.singleFile) }
     include 'com/mred231/aeroworks/Config.class'
     include 'com/mred231/aeroworks/content/gyroscope/GyroscopeController*.class'
     include 'com/mred231/aeroworks/content/gyroscope/GyroscopeBlockEntity*.class'
     archiveFileName = 'aeroworks-reference-code.jar'
     destinationDirectory = layout.buildDirectory.dir('reference')
     doFirst {
-        def hash = java.security.MessageDigest.getInstance('SHA-256').digest(upstreamJar.bytes).encodeHex().toString()
+        def hash = java.security.MessageDigest.getInstance('SHA-256').digest(upstreamReference.singleFile.bytes).encodeHex().toString()
         if (hash != '30bad4bf907ee5ae2849de163634cf9a5bc8507bb4b12d7d291c59f3265d7bad') {
             throw new GradleException('Unexpected Aeroworks reference hash')
         }
