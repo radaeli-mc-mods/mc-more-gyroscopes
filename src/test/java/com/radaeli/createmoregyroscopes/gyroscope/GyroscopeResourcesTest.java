@@ -75,9 +75,45 @@ class GyroscopeResourcesTest {
             }
         }
     }
+    @Test void inlineSpoolHasClearanceForItsFullShaftDrivenSweep() throws Exception {
+        var rotor=json("assets/"+NS+"/models/block/inline_gyroscope/rotor.json").getAsJsonArray("elements");
+        var frame=json("assets/"+NS+"/models/block/inline_gyroscope/base.json").getAsJsonArray("elements");
+        assertTrue(rotor.size()<=10,"Rotor cube budget");
+        assertTrue(frame.size()<=20,"Fixed cube budget");
+        double radius=0, minY=16, maxY=0;
+        for(var element:rotor) {
+            var part=element.getAsJsonObject(); var from=part.getAsJsonArray("from"); var to=part.getAsJsonArray("to");
+            double x=Math.max(Math.abs(from.get(0).getAsDouble()-8),Math.abs(to.get(0).getAsDouble()-8));
+            double z=Math.max(Math.abs(from.get(2).getAsDouble()-8),Math.abs(to.get(2).getAsDouble()-8));
+            radius=Math.max(radius,Math.hypot(x,z));
+            minY=Math.min(minY,from.get(1).getAsDouble()); maxY=Math.max(maxY,to.get(1).getAsDouble());
+        }
+        assertEquals(Math.sqrt(34),radius,1e-6);
+        assertEquals(6,minY); assertEquals(10,maxY);
+        // Inline never gimbals: this cylinder covers its sweep on X/Y/Z after the same rigid rotation.
+        // A sphere would incorrectly include attitudes this variant never takes relative to its bearings.
+        double least=16;
+        for(var element:frame) {
+            var part=element.getAsJsonObject(); var from=part.getAsJsonArray("from"); var to=part.getAsJsonArray("to");
+            double dx=Math.max(0,Math.max(from.get(0).getAsDouble()-8,8-to.get(0).getAsDouble()));
+            double dz=Math.max(0,Math.max(from.get(2).getAsDouble()-8,8-to.get(2).getAsDouble()));
+            double radialGap=Math.max(0,Math.hypot(dx,dz)-radius);
+            double axialGap=Math.max(0,Math.max(from.get(1).getAsDouble()-maxY,minY-to.get(1).getAsDouble()));
+            double clearance=Math.hypot(radialGap,axialGap);
+            least=Math.min(least,clearance);
+            assertTrue(clearance>=1-1e-6,part.get("name")+" clearance "+clearance);
+        }
+        assertEquals(Math.sqrt(50)-Math.sqrt(34),least,1e-6);
+        // Each bearing keeps a 6x6 opening around the real, spinning 4x4 shaft.
+        for(var element:frame) {
+            var part=element.getAsJsonObject(); var from=part.getAsJsonArray("from"); var to=part.getAsJsonArray("to");
+            assertTrue(to.get(0).getAsDouble()<=5||from.get(0).getAsDouble()>=11
+                    ||to.get(2).getAsDouble()<=5||from.get(2).getAsDouble()>=11,part.get("name")+" intrudes into shaft socket");
+        }
+    }
     @Test void everyPartialModelExistsAndUsesNoUpstreamAssets() throws Exception {
         for(String model:List.of("gyroscope/base","gyroscope/flywheel","gyroscope/indicator","gyroscope_slab/base","gyroscope_slab/rotor",
-                "inline_gyroscope/base","inline_gyroscope/rotor","mini_gyroscope/base","mini_gyroscope/rotor","mini_gyroscope/indicator")) {
+                "inline_gyroscope/base","inline_gyroscope/rotor","inline_gyroscope/indicator","mini_gyroscope/base","mini_gyroscope/rotor","mini_gyroscope/indicator")) {
             var data=json("assets/"+NS+"/models/block/"+model+".json");
             assertFalse(data.getAsJsonArray("elements").isEmpty());
             for(var texture:data.getAsJsonObject("textures").entrySet()) {

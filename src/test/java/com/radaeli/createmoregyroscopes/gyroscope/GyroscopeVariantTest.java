@@ -112,7 +112,13 @@ class GyroscopeVariantTest {
             assertEquals(axis, block.getRotationAxis(state));
             for (var face : Direction.values()) assertEquals(face.getAxis() == axis, block.hasShaftTowards(null, BlockPos.ZERO, state, face));
             assertEquals(axis, block.mountDirection(state).getAxis());
-            assertEquals(new AABB(0, 0, 0, 1, 1, 1), bounds(state));
+            var expected = switch (axis) {
+                case X -> new AABB(0, 1/16.0, 1/16.0, 1, 15/16.0, 15/16.0);
+                case Y -> new AABB(1/16.0, 0, 1/16.0, 15/16.0, 1, 15/16.0);
+                case Z -> new AABB(1/16.0, 1/16.0, 0, 15/16.0, 15/16.0, 1);
+            };
+            assertEquals(expected, bounds(state));
+            assertEquals(expected, state.getShape(null, BlockPos.ZERO, CollisionContext.empty()).bounds());
         }
     }
     @Test void miniSticksToTheClickedFaceWithTheCompactOpenRotorBounds() {
@@ -221,6 +227,21 @@ class GyroscopeVariantTest {
                 var left = transform.transformPosition(new Vector3f(-2 / 16f, 0, 0));
                 var right = transform.transformPosition(new Vector3f(2 / 16f, 0, 0));
                 assertEquals(4 / 16f, left.distance(right), 1e-6, "Only the length shrinks");
+            }
+        }
+    }
+
+    @Test void inlineRotorStaysCentredAndFollowsTheThroughShaftOnAllAxes() {
+        for (var state : GyroscopeRegistry.INLINE_GYROSCOPE.get().getStateDefinition().getPossibleStates()) {
+            var mount = ((GyroBlock)state.getBlock()).mountDirection(state);
+            assertEquals(new Vector3f(), GyroscopePose.rotorOffset(GyroVariant.INLINE, mount));
+            assertEquals(new Vector3f(.5f), GyroscopePose.compensationPivot(GyroVariant.INLINE, mount));
+            assertArrayEquals(new Direction[]{mount,mount.getOpposite()}, GyroscopePose.visibleShafts(GyroVariant.INLINE, mount));
+            for (float angle : new float[]{0,.7f,2.1f}) {
+                var spin = GyroscopePose.rotorSpin(GyroVariant.INLINE,state,9f,angle,new Quaternionf());
+                assertTrue(new Vector3f(0,1,0).rotate(spin).distance(mount.getOpposite().step())<1e-6);
+                var withDifferentFlywheelAngle = GyroscopePose.rotorSpin(GyroVariant.INLINE,state,0f,angle,new Quaternionf());
+                assertEquals(spin,withDifferentFlywheelAngle,"Inline follows shaft angle, independently of free flywheel angle");
             }
         }
     }

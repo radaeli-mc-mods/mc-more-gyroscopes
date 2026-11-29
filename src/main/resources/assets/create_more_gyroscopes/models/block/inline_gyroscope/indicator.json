@@ -1,0 +1,136 @@
+{
+  "textures": {
+    "particle": "minecraft:block/white_concrete",
+    "strip": "minecraft:block/white_concrete"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        0,
+        0.99
+      ],
+      "to": [
+        11,
+        1,
+        1.01
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            6,
+            1
+          ],
+          "texture": "#strip"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            6,
+            1
+          ],
+          "texture": "#strip"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        0,
+        14.99
+      ],
+      "to": [
+        11,
+        1,
+        15.01
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            6,
+            1
+          ],
+          "texture": "#strip"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            6,
+            1
+          ],
+          "texture": "#strip"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        15,
+        0.99
+      ],
+      "to": [
+        11,
+        16,
+        1.01
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            6,
+            1
+          ],
+          "texture": "#strip"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            6,
+            1
+          ],
+          "texture": "#strip"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        15,
+        14.99
+      ],
+      "to": [
+        11,
+        16,
+        15.01
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            6,
+            1
+          ],
+          "texture": "#strip"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            6,
+            1
+          ],
+          "texture": "#strip"
+        }
+      }
+    }
+  ]
+}

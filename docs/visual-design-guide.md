@@ -27,7 +27,7 @@ compartilhado da seção 3.
 | Gyroscope (normal) | **C — treliça aberta** | Gaiola de vigas (quadro na base com cruz de travessas, 4 colunas, quadro no topo) em volta de um rotor de latão com raios. O shaft do Create sobe exposto do colar até o cubo do rotor. | Feito |
 | Mini | **A revisada — rotor aberto compacto** | Rotor exposto sobre um pé de mancal estreito com indicador de redstone. Sem armação externa, montantes ou pinos; shaft encurtado. | Feito |
 | Slab | **B — carcaça blindada** | Caixa de industrial iron com rebites nos cantos e o rotor num poço aberto em cima. Janela de inspeção nas laterais mostra o shaft subindo até o rotor. | A fazer |
-| Inline | — | Linha ainda não definida. Proponha opções antes de modelar. | A definir |
+| Inline | **A — carretel aberto** | Duas placas de mancal de ferro, ligadas por duas longarinas inferiores, enquadram um rotor de latão aberto. O shaft real atravessa o conjunto e aparece nas duas pontas. Escolhida em 2026-11-29. | Feito |
 
 Quando precisar de uma linha nova, apresente **3 opções** em isométrico com medidas em pixels de bloco, cada uma
 com prós, contras e como resolve os princípios 2 e 3, e deixe o usuário escolher antes de modelar.
@@ -81,6 +81,8 @@ Ficam fora da paleta: cores saturadas, prata fria como material dominante e text
   varredura (o canto mais distante do eixo) e mantenha **pelo menos 1 px** até as estruturas fixas. No normal, a
   varredura é de ≈ 7,2 px e os cantos internos das colunas ficam a 8,5 px do eixo. O rotor gira em torno do próprio
   centro (`GyroscopePose.compensationPivot`).
+- **Exceção funcional do inline:** seu rotor é solidário ao shaft e não fica em cardan. A folga é calculada pela
+  varredura cilíndrica do giro no próprio eixo, incluindo a altura do cubo, e vale igualmente nos eixos X/Y/Z.
 - **Montagem de referência:** modele para mount `DOWN` (face do shaft em y 0). O blockstate gira o modelo para `UP`.
 
 ## 6. Conexão com o shaft (princípio 3)
@@ -196,3 +198,30 @@ A rotação pode ultrapassar a envoltória de repouso; o mecanismo permanece den
 
 Os indicadores X/Z permanecem nos quatro lados da base, x 5..11, y 0..1. A base recuada não precisa encostar
 visualmente no pó de redstone adjacente nesta revisão; isso não muda a leitura de sinal nem cria uma saída nova.
+
+## 14. Ficha do inline gyroscope
+
+Fonte: `blockbench/inline_gyroscope/inline_gyroscope.bbmodel`; fluxo em `blockbench/inline_gyroscope/README.md`.
+Linha **A — carretel aberto**, escolhida pelo usuário em 2026-11-29. A referência é um shaft vertical (eixo Y),
+com a face negativa em y 0. O blockstate orienta o conjunto nos eixos X e Z; as duas longarinas ficam na parte
+inferior quando o eixo está em Z.
+
+| Peça | Cubos | Medidas (eixo Y) |
+| --- | --- | --- |
+| Placas de mancal | 16 | x/z 1..15, y 0..2 e 14..16, oito peças por placa; furo 5..11 e bucha de latão na face externa |
+| Longarinas | 2 | 2×2 px em x 1..3 e 13..15, z 1..3, y 2..14 |
+| Aro | 4 | Externo 3..13, chanfro de 2 px, largura de 1 px, y 7..9, marca de balanceamento escura no lado norte |
+| Raios | 4 | 2 px de largura e 1 px de comprimento/altura, y 7..8 |
+| Cubo | 1 | Ferro, x/z 5..11, y 6..10; mais largo que o shaft para evitar faces coplanares |
+
+O shaft do Create mantém a seção 4×4 e o comprimento normal: dois meios-shafts encontram-se no centro e
+atravessam o cubo. O rotor fica centrado em (8,8,8), sem deslocamento na exportação (`ROTOR_DROP = 0`) nem
+no item. O aro usa a mesma linguagem de quatro segmentos chanfrados do mini.
+
+A varredura radial máxima é √34 ≈ 5,831 px. As longarinas começam a √50 ≈ 7,071 px do eixo, deixando
+**1,240 px** de folga durante o giro completo. As placas têm pelo menos 4 px de afastamento axial do rotor.
+Não há compensação de inclinação relativa à carcaça no inline.
+
+A seleção e a colisão medem **14×14 px de seção e 16 px ao longo do shaft**, orientadas com cada blockstate.
+As faixas X/Z ficam nas quatro bordas laterais de ambas as placas, y 0..1 e 15..16. São exportadas para um
+partial próprio: não usam as faixas do gyroscope normal, que ficam no limite de um bloco inteiro.

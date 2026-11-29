@@ -97,6 +97,28 @@ final class SmokeWorld {
                         "mini workshop X/Z strips receive full signal");
                 ClientSmokeCheck.checks.add("mini workshop: exposed shaft, unconnected socket, powered X/Z strips and close-up screenshots");
             });
+            run(server, SmokeWorld::buildInlineWorkshop);
+        }
+        inlineView(mc,server,660,31.2,-54.3,14.8,210,20);
+        shot(mc,700,"inline-workshop-connected.png");
+        inlineView(mc,server,705,34.2,-54.3,14.8,210,20);
+        shot(mc,745,"inline-workshop-unconnected.png");
+        inlineView(mc,server,750,35.5,-54.2,14.4,180,12);
+        shot(mc,790,"inline-workshop-socket.png");
+        inlineView(mc,server,795,37.2,-54.1,14.8,210,26);
+        shot(mc,835,"inline-workshop-powered-y.png");
+        if (ticks == 850) {
+            run(server, level -> {
+                var horizontal=(GyroscopeBlockEntity)level.getBlockEntity(new BlockPos(32,Y+2,12));
+                var vertical=(GyroscopeBlockEntity)level.getBlockEntity(new BlockPos(38,Y+2,12));
+                var output=(KineticBlockEntity)level.getBlockEntity(new BlockPos(32,Y+2,13));
+                ClientSmokeCheck.require(horizontal!=null&&Math.abs(horizontal.getSpeed())==256&&horizontal.getOwnSignalX()==15,
+                        "inline open spool powered on Z with X signal");
+                ClientSmokeCheck.require(output!=null&&output.getSpeed()==horizontal.getSpeed(),"inline workshop through-shaft speed");
+                ClientSmokeCheck.require(vertical!=null&&Math.abs(vertical.getSpeed())==256&&vertical.getOwnSignalX()==15&&vertical.getOwnSignalZ()==15,
+                        "inline mirrored flange strips receive X/Z signal");
+                ClientSmokeCheck.checks.add("inline workshop: connected/unconnected spool, exposed sockets, powered flange strips, through-shaft and close-up screenshots");
+            });
             ClientSmokeCheck.finish(mc);
         }
         if (ticks > 1200) throw new IllegalStateException("Gyroscope client smoke timed out");
@@ -129,6 +151,16 @@ final class SmokeWorld {
     private static void shot(Minecraft mc, int at, String name) {
         if (ticks != at) return;
         Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), message -> {});
+    }
+
+    private static void inlineView(Minecraft mc,MinecraftServer server,int at,double x,double y,double z,float yaw,float pitch) {
+        if(ticks!=at) return;
+        mc.options.hideGui=true;
+        run(server,level->{
+            var player=server.getPlayerList().getPlayers().getFirst();
+            player.getAbilities().flying=true; player.onUpdateAbilities();
+            player.teleportTo(level,x,y,z,yaw,pitch);
+        });
     }
 
     private static void motor(ServerLevel level, BlockPos pos, Direction facing) {
@@ -198,6 +230,24 @@ final class SmokeWorld {
         level.setBlock(unconnected.below(2), AllBlocks.INDUSTRIAL_IRON_BLOCK.getDefaultState(), 3);
         level.setBlock(unconnected.below(), AllBlocks.INDUSTRIAL_IRON_BLOCK.getDefaultState(), 3);
         level.setBlock(unconnected, GyroscopeRegistry.MINI_GYROSCOPE.get().defaultBlockState(), 3);
+    }
+
+    private static void buildInlineWorkshop(ServerLevel level) {
+        var horizontal=new BlockPos(32,Y+2,12);
+        motor(level,horizontal.north(2),Direction.SOUTH);
+        level.setBlock(horizontal.north(),AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS,Direction.Axis.Z),3);
+        var z=GyroscopeRegistry.INLINE_GYROSCOPE.get().defaultBlockState().setValue(InlineGyroscopeBlock.AXIS,Direction.Axis.Z);
+        level.setBlock(horizontal,z,3);
+        level.setBlock(horizontal.south(),AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS,Direction.Axis.Z),3);
+        level.setBlock(horizontal.east(),Blocks.REDSTONE_BLOCK.defaultBlockState(),3);
+        level.setBlock(horizontal.east(3),z,3);
+        var vertical=horizontal.east(6);
+        motor(level,vertical.below(2),Direction.UP);
+        level.setBlock(vertical.below(),AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS,Direction.Axis.Y),3);
+        level.setBlock(vertical,GyroscopeRegistry.INLINE_GYROSCOPE.get().defaultBlockState().setValue(InlineGyroscopeBlock.AXIS,Direction.Axis.Y),3);
+        level.setBlock(vertical.above(),AllBlocks.SHAFT.getDefaultState().setValue(BlockStateProperties.AXIS,Direction.Axis.Y),3);
+        level.setBlock(vertical.east(),Blocks.REDSTONE_BLOCK.defaultBlockState(),3);
+        level.setBlock(vertical.north(),Blocks.REDSTONE_BLOCK.defaultBlockState(),3);
     }
 
     /** A 3x3 platform with one gyroscope of each shape on its corners, powered or not. */

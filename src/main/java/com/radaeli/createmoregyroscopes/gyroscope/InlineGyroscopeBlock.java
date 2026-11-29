@@ -6,16 +6,31 @@ import com.simibubi.create.foundation.block.IBE;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Encased gyroscope that sits inside a shaft line and passes rotation through. */
+/** Open spool gyroscope that sits inside a shaft line and passes rotation through. */
 public class InlineGyroscopeBlock extends RotatedPillarKineticBlock implements IBE<GyroscopeBlockEntity>, GyroBlock {
+    private static final VoxelShape X = box(0, 1, 1, 16, 15, 15);
+    private static final VoxelShape Y = box(1, 0, 1, 15, 16, 15);
+    private static final VoxelShape Z = box(1, 1, 0, 15, 15, 16);
+
     public InlineGyroscopeBlock(Properties properties) {
         super(properties);
     }
 
     @Override public GyroVariant variant() { return GyroVariant.INLINE; }
+
+    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return switch (state.getValue(AXIS)) {
+            case X -> X;
+            case Y -> Y;
+            case Z -> Z;
+        };
+    }
 
     @Override public Direction mountDirection(BlockState state) {
         return Direction.fromAxisAndDirection(state.getValue(AXIS), Direction.AxisDirection.NEGATIVE);

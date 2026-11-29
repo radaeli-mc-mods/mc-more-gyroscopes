@@ -17,7 +17,7 @@ Smaller shapes stabilize less and cost less stress. Mix them freely: all gyrosco
 |---|---|---|---|
 | **Gyroscope** | Full block | 1 unit | 4096 SU |
 | **Slab Gyroscope** | Half block | 0.5 units | 2048 SU |
-| **Inline Gyroscope** | Full block, encased | 0.75 units | 3072 SU |
+| **Inline Gyroscope** | 14×14 px section, 16 px long | 0.75 units | 3072 SU |
 | **Mini Gyroscope** | Half size in every direction | 0.25 units | 1024 SU |
 
 ### Gyroscope
@@ -41,7 +41,8 @@ Smaller shapes stabilize less and cost less stress. Mix them freely: all gyrosco
 
 - Works on all three axes
 - Passes rotation through to whatever comes next
-- Open casing shows the spinning rotor
+- Open iron bearings frame the spinning brass rotor
+- Its shaft stays visible between both ends
 
 ### Mini Gyroscope
 
