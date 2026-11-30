@@ -58,7 +58,10 @@ final class SmokeWorld {
         var server = mc.getSingleplayerServer();
         if (server == null || mc.level == null || mc.player == null) return;
         ticks++;
-        if (ticks == 60) run(server, SmokeWorld::buildRow);
+        if (ticks == 60) {
+            ClientSmokeCheck.checkTabAndRecipes(mc.level);
+            run(server, SmokeWorld::buildRow);
+        }
         if (ticks == 70) run(server, SmokeWorld::buildShips);
         // Hold both ships level and high up while the flywheels spin up.
         if (ticks > 75 && ticks < 300 && ticks % 5 == 0) run(server, level -> { hold(level, powered, 60, 0); hold(level, control, 90, 0); });

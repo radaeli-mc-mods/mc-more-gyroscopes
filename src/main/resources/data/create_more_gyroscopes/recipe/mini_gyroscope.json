@@ -2,18 +2,18 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "NCN",
-    " R "
+    "BM",
+    " S"
   ],
   "key": {
-    "N": {
-      "item": "minecraft:iron_nugget"
+    "B": {
+      "item": "create:brass_sheet"
     },
-    "C": {
-      "item": "minecraft:compass"
+    "M": {
+      "item": "simulated:gyroscopic_mechanism"
     },
-    "R": {
-      "item": "minecraft:redstone"
+    "S": {
+      "item": "create:shaft"
     }
   },
   "result": {

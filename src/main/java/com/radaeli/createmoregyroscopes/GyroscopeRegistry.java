@@ -1,5 +1,6 @@
 package com.radaeli.createmoregyroscopes;
 
+import com.radaeli.createmoregyroscopes.gyroscope.GyroBlock;
 import com.radaeli.createmoregyroscopes.gyroscope.GyroVariant;
 import com.radaeli.createmoregyroscopes.gyroscope.GyroscopeBlock;
 import com.radaeli.createmoregyroscopes.gyroscope.GyroscopeBlockEntity;
@@ -9,10 +10,15 @@ import com.radaeli.createmoregyroscopes.neoforge.CreateMoreGyroscopes;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -27,6 +33,8 @@ public final class GyroscopeRegistry {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(CreateMoreGyroscopes.MOD_ID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(CreateMoreGyroscopes.MOD_ID);
     public static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, CreateMoreGyroscopes.MOD_ID);
+    private static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, CreateMoreGyroscopes.MOD_ID);
 
     public static final DeferredBlock<GyroscopeBlock> GYROSCOPE = block(GyroVariant.STANDARD, p -> new GyroscopeBlock(p, GyroVariant.STANDARD));
     public static final DeferredBlock<GyroscopeBlock> SLAB_GYROSCOPE = block(GyroVariant.SLAB, p -> new GyroscopeBlock(p, GyroVariant.SLAB));
@@ -37,6 +45,13 @@ public final class GyroscopeRegistry {
     public static final DeferredItem<BlockItem> SLAB_GYROSCOPE_ITEM = item(SLAB_GYROSCOPE);
     public static final DeferredItem<BlockItem> INLINE_GYROSCOPE_ITEM = item(INLINE_GYROSCOPE);
     public static final DeferredItem<BlockItem> MINI_GYROSCOPE_ITEM = item(MINI_GYROSCOPE);
+
+    public static final Supplier<CreativeModeTab> GYROSCOPES_TAB = CREATIVE_TABS.register("gyroscopes",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup." + CreateMoreGyroscopes.MOD_ID + ".gyroscopes"))
+                    .icon(() -> new ItemStack(SLAB_GYROSCOPE_ITEM.get()))
+                    .displayItems((parameters, output) -> items().forEach(output::accept))
+                    .build());
 
     public static final Supplier<BlockEntityType<GyroscopeBlockEntity>> GYROSCOPE_ENTITY = ENTITIES.register("gyroscope",
             () -> BlockEntityType.Builder.of((pos, state) -> new GyroscopeBlockEntity(entityType(), pos, state),
@@ -55,12 +70,24 @@ public final class GyroscopeRegistry {
                 .strength(3, 6).sound(SoundType.METAL).noOcclusion().requiresCorrectToolForDrops()));
     }
     private static DeferredItem<BlockItem> item(DeferredBlock<? extends Block> block) {
-        return ITEMS.register(block.getId().getPath(), () -> new BlockItem(block.get(), new Item.Properties()));
+        return ITEMS.register(block.getId().getPath(), () -> new BlockItem(block.get(), new Item.Properties()) {
+            @Override
+            public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+                super.appendHoverText(stack, context, tooltip, flag);
+                var variant = ((GyroBlock) getBlock()).variant();
+                var key = "tooltip." + CreateMoreGyroscopes.MOD_ID + ".gyroscope.";
+                tooltip.add(Component.translatable(key + "description." + variant.configKey).withStyle(ChatFormatting.GRAY));
+                tooltip.add(Component.translatable(key + "default_power_factor",
+                        Math.round(100 * variant.defaultAuthorityMultiplier)).withStyle(ChatFormatting.AQUA));
+                tooltip.add(Component.translatable(key + "power_factor_help").withStyle(ChatFormatting.DARK_GRAY));
+            }
+        });
     }
     private static BlockEntityType<GyroscopeBlockEntity> entityType() { return GYROSCOPE_ENTITY.get(); }
 
     public static void register(IEventBus bus) {
         BLOCKS.register(bus); ITEMS.register(bus); ENTITIES.register(bus);
+        CREATIVE_TABS.register(bus);
         bus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) items().forEach(event::accept);
         });

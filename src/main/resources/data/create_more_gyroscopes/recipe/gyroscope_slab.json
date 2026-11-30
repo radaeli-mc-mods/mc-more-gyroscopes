@@ -2,18 +2,18 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "ICI",
-    " R "
+    "IMI",
+    " S "
   ],
   "key": {
     "I": {
-      "item": "minecraft:iron_ingot"
+      "item": "create:industrial_iron_block"
     },
-    "C": {
-      "item": "minecraft:compass"
+    "M": {
+      "item": "simulated:gyroscopic_mechanism"
     },
-    "R": {
-      "item": "minecraft:redstone"
+    "S": {
+      "item": "create:shaft"
     }
   },
   "result": {

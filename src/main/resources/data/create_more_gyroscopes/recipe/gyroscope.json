@@ -2,19 +2,22 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    " I ",
-    "ICI",
-    " R "
+    " F ",
+    "GMG",
+    " S "
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "F": {
+      "item": "create:flywheel"
     },
-    "C": {
-      "item": "minecraft:compass"
+    "G": {
+      "item": "create:metal_girder"
     },
-    "R": {
-      "item": "minecraft:redstone"
+    "M": {
+      "item": "simulated:gyroscopic_mechanism"
+    },
+    "S": {
+      "item": "create:shaft"
     }
   },
   "result": {

@@ -1,4 +1,5 @@
 {
+  "itemGroup.create_more_gyroscopes.gyroscopes": "Create: More Gyroscopes",
   "block.create_more_gyroscopes.gyroscope": "Gyroscope",
   "block.create_more_gyroscopes.gyroscope_slab": "Slab Gyroscope",
   "block.create_more_gyroscopes.inline_gyroscope": "Inline Gyroscope",
@@ -16,5 +17,11 @@
   "tooltip.create_more_gyroscopes.gyroscope.stiffness_indent": "",
   "tooltip.create_more_gyroscopes.gyroscope.stiffness.x_dots": "  ",
   "tooltip.create_more_gyroscopes.gyroscope.stiffness.z_dots": "  ",
-  "tooltip.create_more_gyroscopes.gyroscope.units": "Standard units: %s / %s"
+  "tooltip.create_more_gyroscopes.gyroscope.units": "Standard units: %s / %s",
+  "tooltip.create_more_gyroscopes.gyroscope.description.standard": "Full-size stabilizer for airships.",
+  "tooltip.create_more_gyroscopes.gyroscope.description.slab": "Half-height stabilizer for decks and low ceilings.",
+  "tooltip.create_more_gyroscopes.gyroscope.description.inline": "Stabilizes while passing rotation through the shaft.",
+  "tooltip.create_more_gyroscopes.gyroscope.description.mini": "Compact stabilizer that mounts on any face.",
+  "tooltip.create_more_gyroscopes.gyroscope.default_power_factor": "Default power factor: %s%%",
+  "tooltip.create_more_gyroscopes.gyroscope.power_factor_help": "Leveling strength vs. a standard Gyroscope at the same RPM."
 }

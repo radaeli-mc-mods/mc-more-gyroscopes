@@ -247,6 +247,10 @@ public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEnt
          tooltip.add(axisLine("tooltip.create_more_gyroscopes.gyroscope.stiffness.z", sigZ, ChatFormatting.BLUE));
       }
 
+      tooltip.add(Component.literal("     ").append(Component.translatable(
+            "tooltip.create_more_gyroscopes.gyroscope.default_power_factor",
+            Math.round(100 * this.variant().defaultAuthorityMultiplier)).withStyle(ChatFormatting.GRAY)));
+
       if (this.gyrosNeeded > 0) {
          Object[] units = new Object[]{formatUnits(this.installedUnits), this.gyrosNeeded};
          tooltip.add(

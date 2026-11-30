@@ -3,15 +3,15 @@
   "category": "redstone",
   "pattern": [
     " S ",
-    "ICI",
+    "IMI",
     " S "
   ],
   "key": {
     "I": {
-      "item": "minecraft:iron_ingot"
+      "item": "create:iron_sheet"
     },
-    "C": {
-      "item": "minecraft:compass"
+    "M": {
+      "item": "simulated:gyroscopic_mechanism"
     },
     "S": {
       "item": "create:shaft"
