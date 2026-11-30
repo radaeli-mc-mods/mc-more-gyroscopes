@@ -1,6 +1,8 @@
-<p align="center" style="text-align: center;"><img src="https://raw.githubusercontent.com/radaeli-mc-mods/mc-more-gyroscopes/main/docs/gallery/media-kit/title.png" alt="Create Aeronautics: More Gyroscopes, an addon for Create Aeronautics" width="1600"></p>
+<span align="center" style="text-align: center;"><img src="https://raw.githubusercontent.com/radaeli-mc-mods/mc-more-gyroscopes/main/docs/gallery/media-kit/title.png" alt="Create Aeronautics: More Gyroscopes, an addon for Create Aeronautics" width="1600"></span>
 
-<p align="center" style="text-align: center;"><img src="https://raw.githubusercontent.com/radaeli-mc-mods/mc-more-gyroscopes/main/docs/gallery/media-kit/overview.png" alt="Keep your build level with four shaft-powered gyroscope shapes for Minecraft 1.21.1 on NeoForge" width="1600"></p>
+<p align="center" style="text-align: center;">This project is under development!</p>
+
+<span align="center" style="text-align: center;"><img src="https://raw.githubusercontent.com/radaeli-mc-mods/mc-more-gyroscopes/main/docs/gallery/media-kit/overview.png" alt="Keep your build level with four shaft-powered gyroscope shapes for Minecraft 1.21.1 on NeoForge" width="1600"></span>
 
 <p align="center" style="text-align: center;"><img src="https://raw.githubusercontent.com/radaeli-mc-mods/mc-more-gyroscopes/main/docs/gallery/media-kit/gyroscopes.png" alt="Four gyroscope variants: full-size Gyroscope, Slab Gyroscope, Inline Gyroscope and Mini Gyroscope" width="1600"></p>
 
