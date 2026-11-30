@@ -17,6 +17,5 @@ reference/
 blockbench/*/previews/
 # Media kit exports show the in-game Create shafts. Regenerate with tools/media-kit/cli.mjs.
 docs/gallery/renders/
-docs/gallery/media-kit/
 tools/media-kit/assets/gyroscope-lineup.png
 tools/media-kit/assets/logo-placeholder.png
