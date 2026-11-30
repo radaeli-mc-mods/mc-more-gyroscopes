@@ -11,7 +11,7 @@ try {
     const { prepare } = await import('./prepare-assets.mjs');
     await prepare(kitRoot);
   } else if (!command || command === 'help' || command === '--help') {
-    console.log(`Create: More Gyroscopes media kit (Node.js 22+)
+    console.log(`Create Aeronautics: More Gyroscopes media kit (Node.js 22+)
 
   node tools/media-kit/cli.mjs prepare-assets
   node tools/media-kit/cli.mjs render --all

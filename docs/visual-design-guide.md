@@ -1,4 +1,4 @@
-# Guia visual — Create: More Gyroscopes
+# Guia visual — Create Aeronautics: More Gyroscopes
 
 Referência obrigatória para qualquer mudança na aparência de blocos e itens do mod: modelos, texturas, pintura,
 partes animadas, poses de render e formas (outline e colisão) que acompanham o modelo. O guia nasceu do gyroscope

@@ -1,4 +1,4 @@
-// Shared helpers for the Blockbench bootstraps and exporters of Create: More Gyroscopes.
+// Shared helpers for the Blockbench bootstraps and exporters of Create Aeronautics: More Gyroscopes.
 // Adapted from the Fly by Instruments toolkit (same author). Pixel art is authored as character maps
 // whose keys come from PALETTE; never procedural noise. Create textures are referenced by id only
 // (All Rights Reserved) and never copied into the repository.
@@ -211,7 +211,7 @@ export function exportBlockModel({ projectUrl, assetsUrl, model, variants = {}, 
     const map = i => (swap[base(project.textures[i])] ? `${NS}:block/${swap[base(project.textures[i])]}` : ids[i]);
     const textures = { particle: map(particle >= 0 ? particle : [...used][0]) };
     for (const i of [...used].sort((a, b) => a - b)) textures[String(i)] = map(i);
-    const json = { credit: 'Made with Blockbench for Create: More Gyroscopes',
+    const json = { credit: 'Made with Blockbench for Create Aeronautics: More Gyroscopes',
       parent: 'minecraft:block/block', ambientocclusion: true, ...(renderType ? { render_type: renderType } : {}),
       textures, elements };
     writeFileSync(new URL(`models/block/${model}${suffix}.json`, assetsUrl), `${JSON.stringify(json, null, 2)}\n`);

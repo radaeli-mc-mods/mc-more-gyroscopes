@@ -4,10 +4,10 @@
     "title": {
       "layout": "hero",
       "eyebrow": "An addon for Create Aeronautics",
-      "title": "Create: More Gyroscopes",
+      "title": "Create Aeronautics: More Gyroscopes",
       "description": "Gyroscopes that fit the way you build.",
       "image": "../../../docs/gallery/logo.png",
-      "alt": "Create: More Gyroscopes logo with a Slab Gyroscope on a circular blue grid"
+      "alt": "Create Aeronautics: More Gyroscopes logo with a Slab Gyroscope on a circular blue grid"
     },
     "overview": {
       "layout": "hero",

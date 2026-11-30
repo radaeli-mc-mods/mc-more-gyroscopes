@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/radaeli-mc-mods/mc-ci/main/schemas/mod-pipeline.schema.json",
-  "displayName": "Create: More Gyroscopes",
+  "displayName": "Create Aeronautics: More Gyroscopes",
   "java": [21],
   "checks": ["check"],
   "curseforge": {

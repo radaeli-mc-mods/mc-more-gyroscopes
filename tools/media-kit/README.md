@@ -1,4 +1,4 @@
-# Create: More Gyroscopes media kit
+# Create Aeronautics: More Gyroscopes media kit
 
 Install Node.js 22 or newer. Run the shared renderer setup once from the sibling `media-kit` directory.
 

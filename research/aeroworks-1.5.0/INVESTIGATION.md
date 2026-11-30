@@ -1,6 +1,6 @@
 # Aeroworks 1.5.0 — investigação interna do Gyroscope
 
-Registro de pesquisa para preparar variantes em Create: More Gyroscopes. Não é documentação pública de uma funcionalidade implementada; não deve ser publicado no portal mod-docs. O material desta pasta está fora de `src/main` e não entra nos JARs do projeto.
+Registro de pesquisa para preparar variantes em Create Aeronautics: More Gyroscopes. Não é documentação pública de uma funcionalidade implementada; não deve ser publicado no portal mod-docs. O material desta pasta está fora de `src/main` e não entra nos JARs do projeto.
 
 ## Origem e limites
 

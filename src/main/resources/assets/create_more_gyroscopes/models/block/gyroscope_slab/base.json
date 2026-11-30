@@ -1,5 +1,5 @@
 {
-  "credit": "Made with Blockbench for Create: More Gyroscopes",
+  "credit": "Made with Blockbench for Create Aeronautics: More Gyroscopes",
   "parent": "minecraft:block/block",
   "ambientocclusion": true,
   "textures": {

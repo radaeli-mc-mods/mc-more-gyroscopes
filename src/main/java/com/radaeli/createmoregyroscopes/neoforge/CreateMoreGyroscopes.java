@@ -15,7 +15,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** NeoForge entry point for Create: More Gyroscopes. */
+/** NeoForge entry point for Create Aeronautics: More Gyroscopes. */
 @Mod(CreateMoreGyroscopes.MOD_ID)
 public final class CreateMoreGyroscopes {
     public static final String MOD_ID = "create_more_gyroscopes";

@@ -1,4 +1,4 @@
-# Create: More Gyroscopes — instruções para agentes
+# Create Aeronautics: More Gyroscopes — instruções para agentes
 
 ## Aparência de blocos e itens (obrigatório)
 
