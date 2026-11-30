@@ -9,3 +9,4 @@
 ## Credits
 
 Thanks to **mred231**, creator of **Create: Aeroworks**. This mod adapts the gyroscope code from Create: Aeroworks 1.5.0 under the MIT License. [Original mod](https://www.curseforge.com/minecraft/mc-mods/create-aeroworks) · [mred231’s projects](https://www.curseforge.com/members/mred231/projects)
+
