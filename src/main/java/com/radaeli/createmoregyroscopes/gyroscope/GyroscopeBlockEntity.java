@@ -44,6 +44,10 @@ public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEnt
    private int gyrosNeeded;
    private byte ownSignalX;
    private byte ownSignalZ;
+   private boolean disabled;
+   private int stiffnessReductionX;
+   private int stiffnessReductionZ;
+   private boolean controlledByShipController;
 
    public float effectiveSpeedAt(float partialTicks) {
       return this.effectiveSpeed.getValue(partialTicks);
@@ -93,12 +97,90 @@ public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEnt
 
    @Override
    public double stiffnessX() {
-      return 1.0 - this.getOwnSignalX() / 15.0;
+      double redstone = 1.0 - this.getOwnSignalX() / 15.0;
+      if (this.stiffnessReductionX <= 0) {
+         return redstone;
+      }
+      return Math.min((100 - this.stiffnessReductionX) / 100.0, redstone);
    }
 
    @Override
    public double stiffnessZ() {
-      return 1.0 - this.getOwnSignalZ() / 15.0;
+      double redstone = 1.0 - this.getOwnSignalZ() / 15.0;
+      if (this.stiffnessReductionZ <= 0) {
+         return redstone;
+      }
+      return Math.min((100 - this.stiffnessReductionZ) / 100.0, redstone);
+   }
+
+   @Override
+   public boolean isDisabled() {
+      return this.disabled;
+   }
+
+   public boolean isEnabled() {
+      return !this.disabled;
+   }
+
+   public void setEnabled(boolean enabled) {
+      boolean newDisabled = !enabled;
+      if (newDisabled != this.disabled) {
+         this.disabled = newDisabled;
+         this.setChanged();
+         this.sendData();
+      }
+   }
+
+   public int getConfigStiffnessX() {
+      return Math.clamp(100 - this.stiffnessReductionX, 0, 100);
+   }
+
+   public void setConfigStiffnessX(int stiffnessPercent) {
+      int clamped = Math.clamp(stiffnessPercent, 0, 100);
+      int reduction = 100 - clamped;
+      if (reduction != this.stiffnessReductionX) {
+         this.stiffnessReductionX = reduction;
+         this.setChanged();
+         this.sendData();
+      }
+   }
+
+   public int getConfigStiffnessZ() {
+      return Math.clamp(100 - this.stiffnessReductionZ, 0, 100);
+   }
+
+   public void setConfigStiffnessZ(int stiffnessPercent) {
+      int clamped = Math.clamp(stiffnessPercent, 0, 100);
+      int reduction = 100 - clamped;
+      if (reduction != this.stiffnessReductionZ) {
+         this.stiffnessReductionZ = reduction;
+         this.setChanged();
+         this.sendData();
+      }
+   }
+
+   public boolean isControlledByShipController() {
+      return this.controlledByShipController;
+   }
+
+   @Override
+   public void setControlledByShipController(boolean controlled) {
+      if (controlled != this.controlledByShipController) {
+         this.controlledByShipController = controlled;
+         this.sendData();
+      }
+   }
+
+   public int getCapacityPercent() {
+      return Byte.toUnsignedInt(this.capacityPercent);
+   }
+
+   public double getInstalledUnits() {
+      return this.installedUnits;
+   }
+
+   public int getGyrosNeeded() {
+      return this.gyrosNeeded;
    }
 
    @Override
@@ -137,6 +219,13 @@ public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEnt
 
    protected void read(CompoundTag compound, Provider registries, boolean clientPacket) {
       super.read(compound, registries, clientPacket);
+      this.disabled = compound.contains("ConfigEnabled") && !compound.getBoolean("ConfigEnabled");
+      this.stiffnessReductionX = compound.contains("ConfigStiffnessX")
+         ? 100 - Math.clamp(compound.getInt("ConfigStiffnessX"), 0, 100)
+         : 0;
+      this.stiffnessReductionZ = compound.contains("ConfigStiffnessZ")
+         ? 100 - Math.clamp(compound.getInt("ConfigStiffnessZ"), 0, 100)
+         : 0;
       if (clientPacket) {
          this.effectiveSpeed.chase(this.getSpeed(), 0.015625, Chaser.EXP);
          this.stabilizedPercent = compound.getByte("StabilizedPercent");
@@ -145,11 +234,15 @@ public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEnt
          this.gyrosNeeded = compound.getInt("GyrosNeeded");
          this.ownSignalX = compound.getByte("OwnSignalX");
          this.ownSignalZ = compound.getByte("OwnSignalZ");
+         this.controlledByShipController = compound.getBoolean("ControlledByShipController");
       }
    }
 
    public void write(CompoundTag compound, Provider registries, boolean clientPacket) {
       super.write(compound, registries, clientPacket);
+      compound.putBoolean("ConfigEnabled", !this.disabled);
+      compound.putInt("ConfigStiffnessX", this.getConfigStiffnessX());
+      compound.putInt("ConfigStiffnessZ", this.getConfigStiffnessZ());
       if (clientPacket) {
          compound.putByte("StabilizedPercent", this.stabilizedPercent);
          compound.putByte("CapacityPercent", this.capacityPercent);
@@ -157,6 +250,7 @@ public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEnt
          compound.putInt("GyrosNeeded", this.gyrosNeeded);
          compound.putByte("OwnSignalX", this.ownSignalX);
          compound.putByte("OwnSignalZ", this.ownSignalZ);
+         compound.putBoolean("ControlledByShipController", this.controlledByShipController);
       }
    }
 
@@ -256,6 +350,17 @@ public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEnt
          tooltip.add(
             Component.literal("     ")
                .append(Component.translatable("tooltip.create_more_gyroscopes.gyroscope.units", units).withStyle(ChatFormatting.GRAY))
+         );
+      }
+      if (this.disabled) {
+         tooltip.add(
+            Component.literal("     ")
+               .append(Component.translatable("tooltip.create_more_gyroscopes.gyroscope.disabled_note").withStyle(ChatFormatting.RED))
+         );
+      } else if (this.controlledByShipController) {
+         tooltip.add(
+            Component.literal("     ")
+               .append(Component.translatable("tooltip.create_more_gyroscopes.gyroscope.controller_override").withStyle(ChatFormatting.GOLD))
          );
       }
 

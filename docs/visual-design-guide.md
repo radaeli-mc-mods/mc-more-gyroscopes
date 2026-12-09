@@ -28,6 +28,7 @@ compartilhado da seção 3.
 | Mini | **A revisada — rotor aberto compacto** | Rotor exposto sobre um pé de mancal estreito com indicador de redstone. Sem armação externa, montantes ou pinos; shaft encurtado. | Feito |
 | Slab | **B — carcaça blindada** | Caixa de industrial iron com rebites nos cantos e o rotor num poço aberto em cima. Janelas de inspeção mostram o shaft subindo até o rotor. | Feito |
 | Inline | **A — carretel aberto** | Duas placas de mancal de ferro, ligadas por duas longarinas inferiores, enquadram um rotor de latão aberto. O shaft real atravessa o conjunto e aparece nas duas pontas. Escolhida em 2026-11-29. | Feito |
+| Gyro Controller | **A — console de instrumento** | Base e tampa de industrial iron rebitadas (3 px) em volta de um corpo ventilado recuado (14×10×14 px), com mostrador frontal embutido em moldura de latão e 3 marcadores de perfil. Escolhida em 2026-12-02. | Feito |
 
 Quando precisar de uma linha nova, apresente **3 opções** em isométrico com medidas em pixels de bloco, cada uma
 com prós, contras e como resolve os princípios 2 e 3, e deixe o usuário escolher antes de modelar.
@@ -245,3 +246,19 @@ com `ROTOR_DROP = -2`. `GyroscopePose` desloca o rotor e o pivô 2 px em direç�
 passar pela abertura do poço durante a inclinação. A seleção e a colisão acompanham o envelope de meia laje.
 
 As faixas X/Z ficam no centro das quatro soleiras, entre y 1 e 2, 0,01 px sobre as ranhuras.
+
+## 16. Ficha do gyro controller
+
+Fonte `blockbench/gyro_controller/gyro_controller.bbmodel`. Fluxo em `blockbench/gyro_controller/README.md`.
+Linha **A — console de instrumento**, escolhida pelo usuário em 2026-12-02. O bloco ocupa **16×16×16 px**
+orientado em `HORIZONTAL_FACING` (frente padrão em `north`), sem shaft nem rotor giratório.
+
+| Peça | Cubos | Medidas (frente NORTH) |
+| --- | --- | --- |
+| Base | 1 | `16×3×16 px`, y 0..3, com rebites nos cantos e ranhura escura de redstone (x/z 5..11, y 1..2) |
+| Corpo recuado | 1 | `14×10×14 px`, x/z 1..15, y 3..13; laterais ventiladas e frente com mostrador escuro + 3 marcas de perfil em latão |
+| Tampa superior | 1 | `16×3×16 px`, y 13..16, com rebites e emblema central em latão |
+| Moldura frontal | 4 | Barras de latão de 1 px em `z 0..1` (`x 2..14, y 4..12`) formando um recuo real de 1 px para o mostrador |
+
+A paleta usa apenas industrial iron (`1`–`9`), vazio (`0`), rebites (`R`/`r`) e latão (`b`–`h`), sem pixels
+vermelhos nas texturas. O outline e a colisão acompanham o cubo completo de `16×16×16 px`.

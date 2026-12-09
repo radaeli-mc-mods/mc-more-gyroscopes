@@ -67,21 +67,23 @@ O objetivo principal é dar ao jogador gyros que **não atrapalhem a composiçã
 
 ## M2 — Gyro Controller + interfaces
 
+Status: implementado (aguardando validação no jogo).
+
 - **Bloco `gyro_controller`**, um por nave. Se houver mais de um, vale o primeiro encontrado e os outros mostram "inativo" no goggle. Sem controller, o comportamento é o do M1. Com controller, os ajustes dele sobrescrevem os dos gyros.
 - **Config do controller**, persistida em NBT:
   - rigidez X/Z
   - ângulo alvo X/Z (inclinação em graus no grid)
   - yaw: modo `livre` / `amortecer` / `segurar rumo`, com o rumo capturado ao ativar
-  - resposta: omega e damping por nave, limitados pelo config global
+  - resposta: omega e damping por nave, limitados pelo config global (ou presets simples no modo casual)
   - teto de autoridade (%)
-  - até 3 perfis, trocados por redstone (faixas de sinal)
+  - toggle Simples / Completo na UI do controller (sem perfis)
 - **Config por gyro:** rigidez X/Z e liga/desliga numa tela simples. O redstone vizinho continua funcionando e prevalece se for maior.
 - **Matemática do controlador:**
   - Erro passa a ser `worldUpLocal × desiredUpLocal`, com `desiredUpLocal` derivado do ângulo alvo. Com alvo 0/0 o resultado é igual ao atual.
   - Tratar a singularidade de verticais opostas, já anotada no INVESTIGATION.md.
   - Heading hold com termo P+D em torno da vertical do mundo, no lugar do amortecimento puro de yaw.
 - **Telas** com **R-Ui Lib** (`Slider`, `Tabs`, `Toggle`, `Radio`), no padrão de payload do FBI: `*ScreenPayload` do servidor para o cliente, `*ActionPayload` de volta, sem `AbstractContainerMenu`. A referência mais próxima é `create-aeronautics-easy-pressure-curve/.../client/PressureCurveScreen.java`. R-Ui Lib entra como dependência de cliente obrigatória, como no FBI.
-- **API pública** `com.radaeli.createmoregyroscopes.api`: `GyroControlApi` / `AttitudeCommandTarget` com `setTarget(x, z)`, `setYawMode`, `setStiffness`, `setProfile` e `getStatus()`. Ela é a base de M4 e M5.
+- **API pública** `com.radaeli.createmoregyroscopes.api`: `GyroControlApi` / `AttitudeCommandTarget` com `setTarget(x, z)`, `setYawMode`, `setStiffness`, `setAuthorityLimit`, `setResponse` e `getStatus()`. Ela é a base de M4 e M5.
 
 ## M3 — Energia
 

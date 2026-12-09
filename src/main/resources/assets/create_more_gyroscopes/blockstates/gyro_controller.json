@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "create_more_gyroscopes:block/gyro_controller/base"
+    },
+    "facing=east": {
+      "model": "create_more_gyroscopes:block/gyro_controller/base",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "create_more_gyroscopes:block/gyro_controller/base",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "create_more_gyroscopes:block/gyro_controller/base",
+      "y": 270
+    }
+  }
+}

@@ -14,5 +14,14 @@ public interface GyroParticipant {
     /** Correction strength on the grid Z axis, from 0 (released) to 1 (full). */
     double stiffnessZ();
 
+    /** Whether this gyroscope is disabled by its own per-block configuration. */
+    default boolean isDisabled() {
+        return false;
+    }
+
+    /** Whether a ship-wide Gyro Controller is currently overriding individual gyroscope stiffness. */
+    default void setControlledByShipController(boolean controlled) {
+    }
+
     void setFleetState(int stabilizedPercent, int capacityPercent, double installedUnits, int gyrosNeeded);
 }

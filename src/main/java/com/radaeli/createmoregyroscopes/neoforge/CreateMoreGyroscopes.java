@@ -5,6 +5,7 @@ import com.radaeli.createmoregyroscopes.GyroscopeConfig;
 import com.radaeli.createmoregyroscopes.GyroscopeRegistry;
 import com.radaeli.createmoregyroscopes.gyroscope.GyroBlock;
 import com.radaeli.createmoregyroscopes.gyroscope.GyroscopeController;
+import com.radaeli.createmoregyroscopes.network.GyroscopeNetwork;
 import com.simibubi.create.api.stress.BlockStressValues;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -23,6 +24,7 @@ public final class CreateMoreGyroscopes {
 
     public CreateMoreGyroscopes(IEventBus bus, ModContainer container) {
         GyroscopeRegistry.register(bus);
+        bus.addListener(GyroscopeNetwork::registerPayloads);
         container.registerConfig(ModConfig.Type.COMMON, GyroscopeConfig.SPEC);
         bus.addListener((ModConfigEvent event) -> {
             if (event.getConfig().getSpec() == GyroscopeConfig.SPEC) GyroscopeConfig.reload();

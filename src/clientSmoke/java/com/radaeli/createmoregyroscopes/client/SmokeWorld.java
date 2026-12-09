@@ -1,7 +1,9 @@
 package com.radaeli.createmoregyroscopes.client;
 
 import com.radaeli.createmoregyroscopes.GyroscopeRegistry;
+import com.radaeli.createmoregyroscopes.client.ui.GyroscopeScreens;
 import com.radaeli.createmoregyroscopes.gyroscope.*;
+import com.radaeli.createmoregyroscopes.network.GyroscopeNetwork;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -81,7 +83,7 @@ final class SmokeWorld {
             run(server, level -> {
                 var player = level.getServer().getPlayerList().getPlayers().getFirst();
                 player.getInventory().clearContent();
-                var items = GyroscopeRegistry.items();
+                var items = GyroscopeRegistry.allTabItems();
                 for (int i = 0; i < items.size(); i++) player.getInventory().setItem(i, new ItemStack(items.get(i).get()));
                 player.inventoryMenu.broadcastChanges();
                 player.teleportTo(level, 4.5, -54, 8, 180, -20);
@@ -146,9 +148,41 @@ final class SmokeWorld {
                         && ceiling.getOwnSignalZ() == 15, "slab ceiling shaft and Z signal");
                 ClientSmokeCheck.checks.add("slab workshop: connected floor and ceiling, exposed socket, powered X/Z strips and close-up screenshots");
             });
+            run(server, SmokeWorld::buildControllerWorkshop);
+        }
+        view(mc, server, 1055, 56.8, -54.5, 9.6, 35, 22);
+        shot(mc, 1095, "gyro-controller-workshop.png");
+        if (ticks == 1105) {
+            mc.options.hideGui = false;
+            run(server, level -> {
+                var ctrl = (GyroControllerBlockEntity) level.getBlockEntity(SLAB_WORKSHOP.east(12));
+                ClientSmokeCheck.require(ctrl != null && ctrl.settings().authorityLimitPercent() == 100,
+                        "gyro controller workshop placed and initialized");
+
+                var subCtrl = GyroscopeController.findActiveController(powered);
+                ClientSmokeCheck.require(subCtrl != null, "active gyro controller found on powered ship");
+                var player = level.getServer().getPlayerList().getPlayers().getFirst();
+                player.teleportTo(level, 0, -50, 0, 0, 0);
+                ClientSmokeCheck.require(!GyroscopeNetwork.canReach(player, subCtrl),
+                        "distant player cannot reach sublevel gyro controller");
+                var worldPos = powered.logicalPose().transformPosition(net.minecraft.world.phys.Vec3.atCenterOf(subCtrl.getBlockPos()));
+                player.teleportTo(level, worldPos.x, worldPos.y + 1.0, worldPos.z, 0, 0);
+                ClientSmokeCheck.require(GyroscopeNetwork.canReach(player, subCtrl),
+                        "nearby player can reach sublevel gyro controller");
+                GyroscopeScreens.setControllerAdvanced(false);
+                GyroscopeNetwork.openController(player, subCtrl.getBlockPos(), subCtrl);
+                ClientSmokeCheck.checks.add("gyro controller workshop: console placement, sublevel reach check and open screen");
+            });
+        }
+        shot(mc, 1112, "gyro-controller-ui-simple.png");
+        if (ticks == 1114) GyroscopeScreens.setControllerAdvanced(true);
+        shot(mc, 1118, "gyro-controller-ui-advanced.png");
+        if (ticks == 1120) {
+            GyroscopeScreens.setControllerAdvanced(false);
+            mc.setScreen(null);
             ClientSmokeCheck.finish(mc);
         }
-        if (ticks > 1200) throw new IllegalStateException("Gyroscope client smoke timed out");
+        if (ticks > 1300) throw new IllegalStateException("Gyroscope client smoke timed out");
     }
 
     private interface ServerStep { void run(ServerLevel level) throws Exception; }
@@ -286,6 +320,15 @@ final class SmokeWorld {
         level.setBlock(floor.east(6), slab, 3);
     }
 
+    private static void buildControllerWorkshop(ServerLevel level) {
+        var pos = SLAB_WORKSHOP.east(12);
+        level.setBlock(pos.below(), AllBlocks.INDUSTRIAL_IRON_BLOCK.getDefaultState(), 3);
+        level.setBlock(pos.west().below(), AllBlocks.INDUSTRIAL_IRON_BLOCK.getDefaultState(), 3);
+        level.setBlock(pos.west(), AllBlocks.INDUSTRIAL_IRON_BLOCK.getDefaultState(), 3);
+        level.setBlock(pos, GyroscopeRegistry.GYRO_CONTROLLER.get().defaultBlockState()
+                .setValue(GyroControllerBlock.FACING, Direction.NORTH), 3);
+    }
+
     /** A 3x3 platform with one gyroscope of each shape on its corners, powered or not. */
     private static ServerSubLevel ship(ServerLevel level, int originX, boolean power) {
         var origin = new BlockPos(originX, -40, 0);
@@ -307,6 +350,11 @@ final class SmokeWorld {
             if (power) motor(level, corners[i], Direction.UP);
             level.setBlock(corners[i].above(), gyros.get(i), 3);
             blocks.add(corners[i].above());
+        }
+        if (power) {
+            var ctrlPos = origin.offset(1, 1, 1);
+            level.setBlock(ctrlPos, GyroscopeRegistry.GYRO_CONTROLLER.get().defaultBlockState(), 3);
+            blocks.add(ctrlPos);
         }
         var bounds = new BoundingBox3i(originX, -40, 0, originX + 2, -39, 2);
         return SubLevelAssemblyHelper.assembleBlocks(level, origin, blocks, bounds);

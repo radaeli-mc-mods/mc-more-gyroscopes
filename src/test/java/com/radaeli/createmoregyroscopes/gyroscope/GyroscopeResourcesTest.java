@@ -39,6 +39,18 @@ class GyroscopeResourcesTest {
             assertEquals(masses.get(variant),json("data/"+NS+"/physics_block_properties/"+name+".json").getAsJsonObject("properties").get("sable:mass").getAsDouble());
             assertTrue(mineable.contains(id),id);
         }
+        String ctrl="gyro_controller";
+        String ctrlId=NS+":"+ctrl;
+        assertEquals(ctrlId,GyroscopeRegistry.GYRO_CONTROLLER.getId().toString());
+        var ctrlStates=json("assets/"+NS+"/blockstates/"+ctrl+".json").getAsJsonObject("variants");
+        assertEquals(GyroscopeRegistry.GYRO_CONTROLLER.get().getStateDefinition().getPossibleStates().stream()
+                .map(GyroscopeResourcesTest::blockstateKey).collect(java.util.stream.Collectors.toSet()),ctrlStates.keySet());
+        for(var state:ctrlStates.entrySet()) assertEquals(NS+":block/"+ctrl+"/base",state.getValue().getAsJsonObject().get("model").getAsString());
+        assertEquals(NS+":block/"+ctrl+"/base",json("assets/"+NS+"/models/item/"+ctrl+".json").get("parent").getAsString());
+        assertEquals(ctrlId,json("data/"+NS+"/loot_table/blocks/"+ctrl+".json").getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject().get("name").getAsString());
+        assertEquals(ctrlId,json("data/"+NS+"/recipe/"+ctrl+".json").getAsJsonObject("result").get("id").getAsString());
+        assertEquals(3.0,json("data/"+NS+"/physics_block_properties/"+ctrl+".json").getAsJsonObject("properties").get("sable:mass").getAsDouble());
+        assertTrue(mineable.contains(ctrlId),ctrlId);
     }
     @Test void compactRotorsHaveOnePixelOfClearanceFromEveryFixedPartOnEveryMount() throws Exception {
         assertGimballedClearance(GyroVariant.MINI, Direction.values());
@@ -124,7 +136,8 @@ class GyroscopeResourcesTest {
     }
     @Test void everyPartialModelExistsAndUsesNoUpstreamAssets() throws Exception {
         for(String model:List.of("gyroscope/base","gyroscope/flywheel","gyroscope/indicator","gyroscope_slab/base","gyroscope_slab/rotor","gyroscope_slab/indicator",
-                "inline_gyroscope/base","inline_gyroscope/rotor","inline_gyroscope/indicator","mini_gyroscope/base","mini_gyroscope/rotor","mini_gyroscope/indicator")) {
+                "inline_gyroscope/base","inline_gyroscope/rotor","inline_gyroscope/indicator","mini_gyroscope/base","mini_gyroscope/rotor","mini_gyroscope/indicator",
+                "gyro_controller/base")) {
             var data=json("assets/"+NS+"/models/block/"+model+".json");
             assertFalse(data.getAsJsonArray("elements").isEmpty());
             for(var texture:data.getAsJsonObject("textures").entrySet()) {
@@ -141,6 +154,10 @@ class GyroscopeResourcesTest {
         assertEquals(en.keySet(),pt.keySet());
         for(String suffix:List.of("header","status.off","status.unstable","status.underpowered","status.steady","status.level","stability","stability_dots","stiffness.x","stiffness.z","stiffness_indent","stiffness.x_dots","stiffness.z_dots","units")) assertTrue(en.has("tooltip."+NS+".gyroscope."+suffix),suffix);
         for(var variant:GyroVariant.values()) assertTrue(en.has("block."+NS+"."+variant.id),variant.id);
+        assertTrue(en.has("block."+NS+".gyro_controller"));
+        assertTrue(en.has("tooltip."+NS+".gyro_controller.header"));
+        assertTrue(en.has("gui."+NS+".controller.mode.simple"));
+        assertTrue(en.has("gui."+NS+".gyro.enabled"));
     }
     @Test void shapeMultipliersHaveDefaultsAndBounds() {
         var config=CommentedConfig.inMemory(); GyroscopeConfig.SPEC.correct(config);

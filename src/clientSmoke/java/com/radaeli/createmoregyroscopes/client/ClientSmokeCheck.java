@@ -76,6 +76,16 @@ public final class ClientSmokeCheck {
             }
             checks.add(variant.id+": states, baked bounds, renderers, item and partial models");
         }
+        var ctrlBlock=GyroscopeRegistry.GYRO_CONTROLLER.get();
+        for(var state:ctrlBlock.getStateDefinition().getPossibleStates()) {
+            var model=mc.getBlockRenderer().getBlockModel(state);
+            require(model!=missing,"block model "+state);
+            var expected=state.getCollisionShape(mc.level,BlockPos.ZERO,CollisionContext.empty()).bounds();
+            var actual=bakedBounds(model,state,new org.joml.Vector3f());
+            require(close(expected,actual),"baked bounds "+state+" expected "+expected+" got "+actual);
+        }
+        require(mc.getItemRenderer().getModel(new ItemStack(ctrlBlock),null,null,0)!=missing,"gyro_controller item model");
+        checks.add("gyro_controller: states, baked bounds and item model");
     }
 
     static void checkTabAndRecipes(Level level) {
@@ -83,14 +93,14 @@ public final class ClientSmokeCheck {
         var tab = GyroscopeRegistry.GYROSCOPES_TAB.get();
         require(tab.getIconItem().is(GyroscopeRegistry.SLAB_GYROSCOPE_ITEM.get()), "Slab Gyroscope tab icon");
         var tabItems = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
-        require(tabItems.equals(GyroscopeRegistry.items().stream().map(holder -> holder.get()).toList()),
-                "creative tab displays all four gyroscopes in order");
-        checks.add("creative tab: Slab Gyroscope icon and all four gyroscope items");
+        require(tabItems.equals(GyroscopeRegistry.allTabItems().stream().map(holder -> holder.get()).toList()),
+                "creative tab displays all four gyroscopes and the gyro controller in order");
+        checks.add("creative tab: Slab Gyroscope icon and all five mod items");
 
         var mechanism = BuiltInRegistries.ITEM.getOptional(
                 ResourceLocation.fromNamespaceAndPath("simulated", "gyroscopic_mechanism")).orElseThrow();
         var recipes = level.getRecipeManager();
-        for (var holder : GyroscopeRegistry.items()) {
+        for (var holder : GyroscopeRegistry.allTabItems()) {
             var recipe = (ShapedRecipe) recipes.byKey(holder.getId()).orElseThrow().value();
             var stacks = recipe.getIngredients().stream().map(ingredient ->
                     ingredient.isEmpty() ? ItemStack.EMPTY : ingredient.getItems()[0]).toList();
@@ -101,7 +111,7 @@ public final class ClientSmokeCheck {
             var result = matched.value().assemble(input, level.registryAccess());
             require(result.is(holder.get()) && result.getCount() == 1, "crafting result for " + holder.getId());
         }
-        checks.add("crafting: four shaped recipes, each using one Gyroscopic Mechanism");
+        checks.add("crafting: five shaped recipes, each using one Gyroscopic Mechanism");
     }
 
     private static AABB bakedBounds(net.minecraft.client.resources.model.BakedModel model,BlockState state,org.joml.Vector3f offset) {
