@@ -28,7 +28,7 @@ compartilhado da seção 3.
 | Mini | **A revisada — rotor aberto compacto** | Rotor exposto sobre um pé de mancal estreito com indicador de redstone. Sem armação externa, montantes ou pinos; shaft encurtado. | Feito |
 | Slab | **B — carcaça blindada** | Caixa de industrial iron com rebites nos cantos e o rotor num poço aberto em cima. Janelas de inspeção mostram o shaft subindo até o rotor. | Feito |
 | Inline | **A — carretel aberto** | Duas placas de mancal de ferro, ligadas por duas longarinas inferiores, enquadram um rotor de latão aberto. O shaft real atravessa o conjunto e aparece nas duas pontas. Escolhida em 2026-11-29. | Feito |
-| Gyro Controller | **A — gimbal mestre** | Pedestal de industrial iron rebitado com anel de rumo, dois montantes girder no eixo X do modelo e um cardan de latão: anel externo (eixo dos montantes), anel interno (eixo dos pinos) e rotor pequeno no topo. Os anéis inclinam até o ângulo alvo e o rotor gira enquanto o controller governa a nave. Substituiu o "console de instrumento" (que lia como computador) em 2026-12-09. | Feito |
+| Gyro Controller | **A — swashplate** | Carcaça quase cheia de industrial iron rebitada, com venezianas nas laterais e um poço raso no topo entre a borda de 2 px e quatro pinos de canto até y 16. No poço, um prato de comando de latão (como o swashplate de um rotor de helicóptero) sobre um mastro de ferro e quatro bielas de latão que sobem de fendas no piso até a borda do prato. O prato inclina até o ângulo alvo, as bielas acompanham e o prato gira devagar enquanto o controller governa a nave. Lê como unidade de comando e coordenação, não como mais um gyro. Escolhida em 2026-12-09, no lugar do gimbal mestre, que lia como outro gyro, e do console de instrumento, que lia como computador. | Feito |
 
 Quando precisar de uma linha nova, apresente **3 opções** em isométrico com medidas em pixels de bloco, cada uma
 com prós, contras e como resolve os princípios 2 e 3, e deixe o usuário escolher antes de modelar.
@@ -255,28 +255,32 @@ As faixas X/Z ficam no centro das quatro soleiras, entre y 1 e 2, 0,01 px sobre 
 ## 16. Ficha do gyro controller
 
 Fonte `blockbench/gyro_controller/gyro_controller.bbmodel`. Fluxo em `blockbench/gyro_controller/README.md`.
-Linha **A — gimbal mestre**, escolhida pelo usuário em 2026-12-09 no lugar do console de instrumento: o bloco
-não tem frente de computador nem mostrador. Ocupa **16×16×16 px**, orientado em `HORIZONTAL_FACING` (frente
-padrão em `north`, montantes no eixo X do modelo), sem shaft.
+Linha **A — swashplate**, escolhida pelo usuário em 2026-12-09 entre três protótipos
+(`research/gyro-controller-prototypes.html`). O bloco é **uma unidade de comando**, não um estabilizador: não tem
+rotor de gyro, frente de computador nem mostrador. É quase cheio (**16×16×16 px** com os pinos de canto), orientado
+em `HORIZONTAL_FACING` (frente padrão em `north`) e sem shaft.
 
 | Peça | Cubos | Medidas (frente NORTH) |
 | --- | --- | --- |
-| Pedestal | 1 | `16×4×16 px`, y 0..4, rebites nos cantos do topo e anel de rumo rebaixado (vazio) com marcas de latão nos quatro pontos; a marca norte é acesa |
-| Pés, montantes e capitéis | 6 | Pés `3×2×4` (y 4..6), montantes girder `2×8×2` em x 0..2 / 14..16, z 7..9 (y 6..14) com bucha de latão na face interna em y 9..11, capitéis rebitados `3×2×4` (y 14..16) |
-| Anel externo | 4 | Externo 2..14, 1 px de largura, chanfro de 1 px, y 9..11; gira em torno do X do modelo |
-| Anel interno e pinos | 6 | Externo 5..11, y 9..11, pinos de latão `2×2×2` em z 3..5 / 11..13; gira em torno do Z do modelo |
-| Rotor | 5 | Cubo de ferro x/z 7..9, y 8..14; quatro palhetas de latão y 12..13 até o raio 2, marca de balanceamento (`b`) na palheta norte |
+| Carcaça | 1 | `16×10×16 px`, y 0..10. Laterais compostas com a borda: lábio aceso, junta sob a borda, fileira de rebites, bloco de três venezianas escuras e rodapé sombreado. O topo é o piso do poço, com fendas escuras de 4×1 sob as bielas e quatro rebites no pé do mastro |
+| Borda e cantos | 8 | Borda de 2 px, y 10..13, rebites em pares no topo, paredes internas em sombra; quatro cantos `2×3×2` |
+| Pinos de canto | 4 | `2×3×2`, y 13..16, rebite na lateral. Fecham a silhueta do bloco e a caixa do modelo assado |
+| Mastro | 1 | Ferro `2×3×2` em x/z 7..9, y 10..13 |
+| Prato (partial `swashplate`) | 4 | Octógono de latão `8×1×8`, y 13..14, chanfro de 1 px; olhais acesos sobre as bielas e marca de balanceamento (`b`) na aresta norte; cubo de ferro `2×1×2` em y 14..15 |
+| Biela (partial `pushrod`) | 1 | Latão `2×5×1` em x 7..9, z 4..5, y 8..13; 3 px ficam acima do piso em repouso. O renderer desenha a mesma biela nos quatro lados |
 
-O pivô do cardan é (8, 10, 8) px (`GyroControllerRenderer.PIVOT_*` ↔ `PIVOT` no exportador). Os anéis e o rotor
-são partials em posição de mundo (`outer_ring`, `inner_ring`, `rotor`); o `base` assado é só a estrutura fixa e o
-modelo de item (`item`) junta tudo em repouso. O renderer converte o ângulo alvo do grid (X/Z) para os eixos do
-modelo conforme o `facing` (`GyroControllerRenderer.modelAngles`), aproxima o ângulo com suavização e gira o rotor
-só quando o controller está ativo numa nave.
+O pivô do prato é (8, 13,5, 8) px (`GyroControllerRenderer.PIVOT_*` ↔ `PIVOT` no exportador). O prato e a biela são
+partials em posição de mundo; o `base` assado é só a parte fixa, e o modelo de item (`item`) junta tudo em repouso.
+O renderer converte o ângulo alvo do grid (X/Z) para os eixos do modelo conforme o `facing`
+(`GyroControllerRenderer.modelAngles`), **reduz a inclinação na escala `VISUAL_SCALE` (±45° de alvo viram ±12°)**,
+aproxima o ângulo com suavização e sobe ou desce cada biela tanto quanto a borda do prato acima dela
+(`pushrodLift`). O prato gira a 90°/s só quando o controller está ativo numa nave.
 
-Folgas com a inclinação máxima do alvo (±45° em cada eixo): o anel interno varre √10 ≈ 3,16 px contra o
-interior do externo a 5 px; o rotor fica 1 px acima do anel interno e varre ≈ 3,74 px do pivô, a 1,26 px do anel
-externo; o anel externo não desce abaixo de y ≈ 5 e não alcança o pedestal (y 4) nem os pés. A paleta usa só
-industrial iron, vazio, rebites e latão, sem vermelho. O outline e a colisão continuam o cubo completo.
+Folgas na inclinação visual máxima (±12° em cada eixo) com o prato em qualquer ângulo de giro: o prato varre até
+5 px do eixo, contra a parede interna da borda a 6 px; desce no máximo até y ≈ 11,5, acima do piso em y 10; e não
+passa de y 16. O teste `controllerSwashplateClearsTheWellAtEveryTiltAndTurn` confere isso. As bielas sobem ou descem
+no máximo ≈ 0,75 px e continuam visíveis acima do piso. A paleta usa só industrial iron, vazio, rebites e latão,
+sem vermelho, e o latão fica só no que se mexe (prato e bielas). O outline e a colisão continuam o cubo completo.
 
 ## 17. Telas e HUD
 

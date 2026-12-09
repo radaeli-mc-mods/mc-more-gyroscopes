@@ -209,13 +209,19 @@ public final class GyroHudPanel {
     }
 
     public static Scrollbar computeScrollbar(int x0, int y0, int width, int contentHeight, int maxHeight, int scrollOffset) {
+        return computeScrollbar(x0, y0, width, contentHeight, maxHeight, scrollOffset, 0);
+    }
+
+    /** {@code pinnedHeight}: the top of the panel (title plate) that stays put; the track runs below it. */
+    public static Scrollbar computeScrollbar(int x0, int y0, int width, int contentHeight, int maxHeight, int scrollOffset,
+                                             int pinnedHeight) {
         int visibleHeight = Math.min(contentHeight, Math.max(1, maxHeight));
         int maxScroll = Math.max(0, contentHeight - visibleHeight);
         int clampedScroll = Math.clamp(scrollOffset, 0, maxScroll);
         int trackWidth = 2;
         int trackX = x0 + width - 7;
-        int trackY = y0 + 6;
-        int trackHeight = Math.max(1, visibleHeight - 12);
+        int trackY = y0 + 6 + pinnedHeight;
+        int trackHeight = Math.max(1, visibleHeight - 12 - pinnedHeight);
         int minThumb = Math.min(16, trackHeight);
         int thumbHeight = maxScroll == 0
                 ? trackHeight
@@ -260,7 +266,16 @@ public final class GyroHudPanel {
                           boolean draggingScrollbar, double mouseX, double mouseY, Changes changes) {
         UiPalette palette = palette();
         int contentHeight = height(font);
-        Scrollbar bar = computeScrollbar(x0, y0, width, contentHeight, maxHeight, scrollOffset);
+        // The title plate and the status line under it stay pinned; only the lines after them scroll.
+        int pinnedCount = 0;
+        int pinnedHeight = 0;
+        while (pinnedCount < lines.size() && (pinnedCount == 0 ? lines.get(0) instanceof Header
+                : lines.get(pinnedCount) instanceof Highlight)) {
+            pinnedHeight += lineHeight(lines.get(pinnedCount), font);
+            pinnedCount++;
+        }
+        if (pinnedCount > 0) pinnedHeight += PAD;
+        Scrollbar bar = computeScrollbar(x0, y0, width, contentHeight, maxHeight, scrollOffset, pinnedHeight);
         this.scrollbar = bar;
         int visibleHeight = bar.visibleHeight();
         int clampedScroll = Math.clamp(scrollOffset, 0, bar.maxScroll());
@@ -268,7 +283,7 @@ public final class GyroHudPanel {
         frame(g, x0, y0, width, visibleHeight, accent);
 
         int clipX0 = x0 + 4;
-        int clipY0 = y0 + 2;
+        int clipY0 = pinnedCount > 0 ? y0 + pinnedHeight - 2 : y0 + 2;
         int clipX1 = x0 + width - 2;
         int clipY1 = y0 + visibleHeight - 2;
         boolean clipped = bar.active();
@@ -279,17 +294,30 @@ public final class GyroHudPanel {
         int left = x0 + PAD + 2;
         int right = x0 + width - PAD;
         int inner = right - left;
-        int y = y0 + PAD - clampedScroll;
+        int y = y0 + PAD;
         List<Hit> hits = new ArrayList<>();
+        List<Hit> pinnedHits = new ArrayList<>();
         hoveredTooltip = null;
         scrolls.clear();
         Map<String, Integer> seenLabels = new HashMap<>();
+
+        for (int lineIndex = 0; lineIndex < pinnedCount; lineIndex++) {
+            Line line = lines.get(lineIndex);
+            String tooltip = tooltips.get(lineIndex);
+            int h = lineHeight(line, font);
+            if (tooltip != null && !draggingScrollbar && mouseX >= left - 4 && mouseX < tooltipRight(line, font, left, right, inner)
+                    && mouseY >= y - 1 && mouseY < y + h - 1) {
+                hoveredTooltip = tooltip;
+            }
+            y = drawLine(line, g, font, left, right, y, mouseX, mouseY, changes, pinnedHits, seenLabels);
+        }
+        y -= clampedScroll;
 
         if (clipped) {
             g.enableScissor(clipX0, clipY0, clipX1, clipY1);
         }
         try {
-            for (int lineIndex = 0; lineIndex < lines.size(); lineIndex++) {
+            for (int lineIndex = pinnedCount; lineIndex < lines.size(); lineIndex++) {
                 Line line = lines.get(lineIndex);
                 String tooltip = tooltips.get(lineIndex);
                 int h = lineHeight(line, font);
@@ -320,7 +348,8 @@ public final class GyroHudPanel {
             g.fill(bar.trackX(), bar.trackY(), bar.trackX() + bar.trackWidth(), bar.trackY() + bar.trackHeight(), trackColor);
             g.fill(bar.trackX(), bar.thumbY(), bar.trackX() + bar.trackWidth(), bar.thumbY() + bar.thumbHeight(), thumbColor);
         }
-        return hits;
+        pinnedHits.addAll(hits);
+        return pinnedHits;
     }
 
     private int drawLine(Line line, GuiGraphics g, Font font, int left, int right, int y, double mouseX, double mouseY,

@@ -1,184 +1,170 @@
 // First bootstrap only. The saved .bbmodel is the source of truth after this runs.
-// Approved line A (2026-12-09): master gimbal. A riveted industrial iron pedestal with a heading ring on top, two
-// girder posts along the block's X axis, and a brass gimbal between them: the outer ring turns about X on the posts,
-// the inner ring turns about Z on two pins, and a small rotor spins above the inner ring. The renderer tilts the
-// rings to the controller's target attitude and spins the rotor while the controller governs a ship.
+// Approved line A (2026-12-09, second round): swashplate. A near-full riveted industrial iron casing with louvred
+// sides and a shallow well on top, framed by a 2 px rim and four corner posts that reach the top of the block. In the
+// well a brass command plate (a helicopter swashplate) sits on an iron mast, and four brass pushrods rise from slots
+// in the well floor to the plate's edge. The renderer tilts the plate to the controller's target attitude, slides
+// each pushrod with the plate's edge and turns the plate slowly while the controller governs a ship.
 import { existsSync } from 'node:fs';
 import { texture, face, cube, group, writeProject, canvas, blit, checkMap } from '../_tools/bbtools.mjs';
 
 const target = new URL('gyro_controller.bbmodel', import.meta.url);
 if (existsSync(target)) throw new Error('Source already exists; refine the .bbmodel instead of bootstrapping again.');
 
-const caps = canvas(32, 32, '5'), sides = canvas(32, 32, '5'), gimbal = canvas(32, 32, 'e');
-const paint = (image, name, x, y, map) => blit(image, checkMap(name, map, map[0].length, map.length), x, y);
+const caps = canvas(32, 32, '5'), sides = canvas(32, 32, '5'), swash = canvas(32, 32, 'e');
+const paint = (image, name, x, y, rows) => blit(image, checkMap(name, rows, rows[0].length, rows.length), x, y);
+const map = (w, h, fn) => Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => fn(x, y)).join(''));
 
-// --- Pedestal top: lit/shaded bevel, a rivet in each corner and a recessed heading ring with brass ticks. -------
-const pedestalTop = Array.from({ length: 16 }, (_, z) => Array.from({ length: 16 }, (_, x) => {
-  if ((x === 1 || x === 14) && (z === 1 || z === 14)) return z === 1 ? 'R' : 'r';
-  if (z === 0 || x === 0) return '9';
-  if (z === 15 || x === 15) return '3';
-  if (z === 1 || x === 1) return '8';
-  if (z === 14 || x === 14) return '4';
-  const d = Math.hypot(x - 7.5, z - 7.5);
-  const axis = (x === 7 || x === 8) ? z : (z === 7 || z === 8) ? x : -1;
-  if (d >= 4.2 && d < 5.6) {
-    if (axis === 2 || axis === 13) return axis === 2 && (x === 7 || x === 8) ? 'g' : 'd'; // north tick lit
-    return '0';
+// --- Caps -------------------------------------------------------------------------------------------------------
+// Well floor (casing top, y 10): only x/z 2..14 shows inside the rim. The north and west walls shade the floor next
+// to them; four rivets hold the mast's foot; each pushrod rises through a dark slot one pixel wider than the rod.
+const slot = (x, z) => ((z === 4 || z === 11) && x >= 6 && x <= 9) || ((x === 4 || x === 11) && z >= 6 && z <= 9);
+paint(caps, 'well_floor', 0, 0, map(16, 16, (x, z) => {
+  if (x < 2 || z < 2 || x > 13 || z > 13) return '5';
+  if (slot(x, z)) return '0';
+  if (z === 2 || x === 2) return '3';
+  if ((x === 6 || x === 9) && (z === 6 || z === 9)) return 'R';
+  if (z === 13 || x === 13) return '5';
+  return '4';
+}));
+paint(caps, 'casing_bottom', 16, 0, map(16, 16, (x, z) => (z === 0 || x === 0 ? '4' : z === 15 || x === 15 ? '2' : '3')));
+// Rim top: a 2 px band, outer edge lit on the north/west runs and shaded on the south/east runs, a rivet pair on
+// each side. The corner posts stand on the corners, so those pixels are never shown.
+paint(caps, 'rim_top', 0, 16, map(16, 16, (x, z) => {
+  const band = Math.min(x, z, 15 - x, 15 - z);
+  if (band > 1) return '.';
+  const along = (z <= 1 || z >= 14) ? x : z;
+  const lit = z <= 1 || x <= 1;
+  if (band === 1 && (along === 5 || along === 10)) return lit ? 'R' : 'r';
+  if (band === 0) return lit ? '9' : '7';
+  return lit ? '8' : '6';
+}));
+paint(caps, 'post_top', 16, 16, ['98', '86']);
+
+// --- Sides ------------------------------------------------------------------------------------------------------
+// One composite per outer face, rows top to bottom: 0..2 the rim (y 13..10), 3..12 the casing (y 10..0). A lit lip,
+// a seam under the rim, a rivet row, a louvre block of three dark slots and a shaded plinth with rivets.
+paint(sides, 'outer_face', 0, 0, map(16, 13, (x, y) => {
+  if (y === 0) return x === 15 ? '7' : '9';
+  if (y === 1) return x === 0 ? '8' : x === 15 ? '4' : '7';
+  if (y === 2) return '3';
+  if (y === 12) return '2';
+  if (x === 0) return '8';
+  if (x === 15) return '3';
+  if ((y === 4 || y === 11) && (x === 1 || x === 14)) return y === 4 ? 'R' : 'r';
+  if (y === 11) return '4';
+  if (x >= 3 && x <= 12 && y >= 5 && y <= 10) {
+    if (x === 3 || x === 12) return '5';
+    return y % 2 === 1 ? '0' : (y === 10 ? '4' : '7');
   }
-  if (d >= 5.6 && d < 6.3) return '7';
-  if (d < 1.2) return '6';
-  return d < 4.2 ? '4' : '6';
-}).join(''));
-paint(caps, 'pedestal_top', 0, 0, pedestalTop);
-paint(caps, 'pedestal_bottom', 16, 0, Array.from({ length: 16 }, (_, z) =>
-  Array.from({ length: 16 }, (_, x) => (z === 0 || x === 0 ? '4' : z === 15 || x === 15 ? '2' : '3')).join('')));
-paint(caps, 'cap_top', 0, 16, ['9R8', '988', '987', '8r6']);
-paint(caps, 'cap_bottom', 6, 16, ['444', '444', '443', '333']);
-paint(caps, 'foot_top', 10, 16, ['987', '876', '876', '765']);
+  return '6';
+}));
+// Inner rim walls face the well: in shadow, darker toward the floor.
+paint(sides, 'rim_inner', 0, 16, map(12, 3, (x, y) => '543'[y]));
+paint(sides, 'post_side', 16, 0, ['98', 'R6', '64']);
+paint(sides, 'mast_side', 18, 0, ['76', '65', '54']);
 
-// --- Sides: pedestal skirt, girder posts with a rivet every 3 px, brass bushing where the outer ring pivots. ----
-paint(sides, 'pedestal_side', 0, 0, [
-  '9999999999999998',
-  '8R777777777777r6',
-  '7655555555555554',
-  '3333333333333332',
-]);
-paint(sides, 'post', 0, 4, ['97', '75', 'R6', '75', '75', 'R6', '75', '64']);
-// Inner face: rows 3..4 are y 10..11 and 9..10, the outer ring's pivot band (row 0 is y 13..14).
-paint(sides, 'post_bushing', 2, 4, ['97', '75', 'R6', 'gf', 'dc', 'R6', '75', '64']);
-paint(sides, 'cap_ns', 4, 4, ['998', '765']);
-paint(sides, 'cap_ew', 8, 4, ['9998', '7665']);
-paint(sides, 'foot_ns', 4, 6, ['887', '654']);
-paint(sides, 'foot_ew', 8, 6, ['8887', '6554']);
-
-// --- Gimbal: brass rings lit on the north/west run, shaded on the south/east run (light from the top left). ----
-const ringTop = (size, lit, shade, glint) => Array.from({ length: size }, (_, z) => Array.from({ length: size }, (_, x) => {
-  const edge = x === 0 || z === 0 || x === size - 1 || z === size - 1;
-  const corner = (x === 0 || x === size - 1) && (z === 0 || z === size - 1);
-  if (!edge || corner) return '.';
-  if (z === 0 && x === 2) return glint;
-  return z === 0 || x === 0 ? lit : shade;
-}).join(''));
-paint(gimbal, 'outer_top', 0, 0, ringTop(12, 'g', 'd', 'h'));
-paint(gimbal, 'outer_bottom', 12, 0, ringTop(12, 'c', 'b', 'c'));
-paint(gimbal, 'inner_top', 0, 12, ringTop(6, 'g', 'd', 'h'));
-paint(gimbal, 'inner_bottom', 6, 12, ringTop(6, 'c', 'b', 'c'));
-paint(gimbal, 'ring_outer', 0, 20, ['ffffffffff', 'cccccccccc']);
-paint(gimbal, 'ring_inner', 0, 22, ['dddddddddd', 'bbbbbbbbbb']);
-paint(gimbal, 'ring_end', 10, 20, ['e', 'c']);
-paint(gimbal, 'pin_top', 16, 12, ['ge', 'fd']);
-paint(gimbal, 'pin_bottom', 16, 14, ['cb', 'cb']);
-paint(gimbal, 'pin_side', 18, 12, ['fe', 'dc']);
-// Rotor: iron hub through the centre, four brass vanes; the north vane carries the dark balancing mark (`b`).
-paint(gimbal, 'hub_top', 24, 0, ['98', '87']);
-paint(gimbal, 'hub_bottom', 24, 2, ['43', '32']);
-paint(gimbal, 'hub_side', 26, 0, ['98', '87', '87', '76', '76', '65']);
-paint(gimbal, 'vanes_top', 24, 6, ['.bb.', 'g..d', 'f..c', '.dc.']);
-paint(gimbal, 'vanes_bottom', 28, 6, ['.bb.', 'c..b', 'c..b', '.bb.']);
-paint(gimbal, 'vane_face', 24, 10, ['fe']);
-paint(gimbal, 'vane_mark', 26, 10, ['bb']);
-paint(gimbal, 'vane_edge', 28, 10, ['e']);
+// --- Swashplate (brass: only the parts that move) ------------------------------------------------------------------
+// Plate top 8x8 at x/z 4..12 with chamfered corners (it sweeps a 5 px radius when it turns, 1 px inside the rim):
+// lit north/west edge, shaded south/east edge, the four pushrod lugs, a groove around the hub and the dark balancing
+// mark on the north run (`b`, never red), so the turn reads from above.
+paint(swash, 'plate_top', 0, 0, map(8, 8, (x, z) => {
+  if ((x === 0 || x === 7) && (z === 0 || z === 7)) return '.';
+  if (z === 0 && (x === 3 || x === 4)) return 'b';
+  if (z === 0 || x === 0) return 'g';
+  if (z === 7 || x === 7) return 'd';
+  if ((z === 7 - 1 && (x === 3 || x === 4)) || ((x === 1 || x === 6) && (z === 3 || z === 4)) || (z === 1 && (x === 3 || x === 4))) return 'h';
+  if (x >= 2 && x <= 5 && z >= 2 && z <= 5) return 'c';
+  return x + z < 7 ? 'f' : 'e';
+}));
+paint(swash, 'plate_bottom', 8, 0, map(8, 8, (x, z) => {
+  if ((x === 0 || x === 7) && (z === 0 || z === 7)) return '.';
+  return (z === 0 || x === 0) ? 'c' : 'b';
+}));
+paint(swash, 'plate_edge_lit', 0, 10, ['ffffffff']);
+paint(swash, 'plate_edge_shade', 0, 11, ['dddddddd']);
+paint(swash, 'hub_top', 20, 0, ['98', '87']);
+paint(swash, 'hub_side', 22, 0, ['87', '76']);
+// Pushrod: 2x1 section, 5 tall; only the top 3 px show above the well floor at rest.
+paint(swash, 'rod_face', 0, 12, ['gf', 'fe', 'ed', 'ed', 'dc']);
+paint(swash, 'rod_end', 2, 12, ['f', 'e', 'd', 'd', 'c']);
 
 const textures = [
   texture('gyro_controller_caps', 32, { source: caps, particle: true }),
   texture('gyro_controller_sides', 32, { source: sides }),
-  texture('gyro_controller_gimbal', 32, { source: gimbal }),
+  texture('gyro_controller_swashplate', 32, { source: swash }),
 ];
+const C = 0, S = 1, W = 2;
 
-// A face is [texture, u, v]; its size follows the cube, so every face keeps 1 texel per unit.
-const dims = (a, b) => ({ up: [b[0] - a[0], b[2] - a[2]], down: [b[0] - a[0], b[2] - a[2]],
-  north: [b[0] - a[0], b[1] - a[1]], south: [b[0] - a[0], b[1] - a[1]],
-  east: [b[2] - a[2], b[1] - a[1]], west: [b[2] - a[2], b[1] - a[1]] });
+// Faces follow Minecraft's automatic UV layout, so composite maps line up across neighbouring cubes:
+// up [x, z], down [x, 16 - z], north [16 - x, 16 - y], south [x, 16 - y], west [z, 16 - y], east [16 - z, 16 - y].
+const auto = (side, a, b) => ({
+  up: [a[0], a[2]], down: [a[0], 16 - b[2]], north: [16 - b[0], 16 - b[1]], south: [a[0], 16 - b[1]],
+  west: [a[2], 16 - b[1]], east: [16 - b[2], 16 - b[1]],
+})[side];
+const size = (side, a, b) => ({
+  up: [b[0] - a[0], b[2] - a[2]], down: [b[0] - a[0], b[2] - a[2]], north: [b[0] - a[0], b[1] - a[1]],
+  south: [b[0] - a[0], b[1] - a[1]], east: [b[2] - a[2], b[1] - a[1]], west: [b[2] - a[2], b[1] - a[1]],
+})[side];
+// spec[side] = [texture, u, v] reads a fixed region; [texture, u, v, ou, ov] reads a composite whose block-space
+// origin is (ou, ov) in automatic UV terms, at the face's own position.
 const box = (name, a, b, spec, color) => {
-  const size = dims(a, b), faces = {};
-  for (const [side, [tex, u, v]] of Object.entries(spec)) {
-    const [w, h] = size[side];
+  const faces = {};
+  for (const [side, [tex, u0, v0, ou, ov]] of Object.entries(spec)) {
+    const [w, h] = size(side, a, b);
+    let [u, v] = [u0, v0];
+    if (ou !== undefined) { const [au, av] = auto(side, a, b); u += au - ou; v += av - ov; }
     faces[side] = face([u, v, u + w, v + h], tex);
   }
   return cube(name, a, b, faces, color);
 };
-// Up/down faces of a ring bar read their pixels from the ring's composite map, at the bar's own position.
-const topAt = (tex, u, v, ox, oz, a) => [tex, u + a[0] - ox, v + a[2] - oz];
+// Outer faces read the 16x13 composite whose row 0 is y 13 (automatic v = 16 - 13 = 3).
+const OUT = [S, 0, 0, 0, 3];
+const UP_FLOOR = [C, 0, 0, 0, 0], UP_RIM = [C, 0, 16, 0, 0], INNER = [S, 0, 16];
 
-// --- Fixed frame (base model) ------------------------------------------------------------------------------------
-const C = 0, S = 1, G = 2;
-const frame = [
-  box('pedestal', [0, 0, 0], [16, 4, 16], {
-    up: [C, 0, 0], down: [C, 16, 0],
-    north: [S, 0, 0], south: [S, 0, 0], east: [S, 0, 0], west: [S, 0, 0],
-  }, 1),
+// --- Fixed body (base model): casing, rim, corner columns with posts, and the mast. Touching faces are omitted. ----
+const body = [
+  box('casing', [0, 0, 0], [16, 10, 16], { north: OUT, south: OUT, east: OUT, west: OUT, up: UP_FLOOR, down: [C, 16, 0] }, 1),
+  box('rim_north', [2, 10, 0], [14, 13, 2], { north: OUT, up: UP_RIM, south: INNER }, 1),
+  box('rim_south', [2, 10, 14], [14, 13, 16], { south: OUT, up: UP_RIM, north: INNER }, 1),
+  box('rim_west', [0, 10, 2], [2, 13, 14], { west: OUT, up: UP_RIM, east: INNER }, 1),
+  box('rim_east', [14, 10, 2], [16, 13, 14], { east: OUT, up: UP_RIM, west: INNER }, 1),
 ];
-for (const [name, x0, inner] of [['west', 0, 'east'], ['east', 14, 'west']]) {
-  const footX = name === 'west' ? [0, 3] : [13, 16];
-  const outer = name === 'west' ? 'west' : 'east';
-  frame.push(box(`foot_${name}`, [footX[0], 4, 6], [footX[1], 6, 10], {
-    up: [C, 10, 16], north: [S, 4, 6], south: [S, 4, 6], [outer]: [S, 8, 6], [inner]: [S, 8, 6],
-  }, 1));
-  frame.push(box(`post_${name}`, [x0, 6, 7], [x0 + 2, 14, 9], {
-    north: [S, 0, 4], south: [S, 0, 4], [outer]: [S, 0, 4], [inner]: [S, 2, 4],
-  }, 1));
-  frame.push(box(`cap_${name}`, [footX[0], 14, 6], [footX[1], 16, 10], {
-    up: [C, 0, 16], down: [C, 6, 16], north: [S, 4, 4], south: [S, 4, 4], [outer]: [S, 8, 4], [inner]: [S, 8, 4],
-  }, 1));
+const opposite = { west: 'east', east: 'west', north: 'south', south: 'north' };
+for (const [name, x0, z0] of [['nw', 0, 0], ['ne', 14, 0], ['sw', 0, 14], ['se', 14, 14]]) {
+  const xs = x0 === 0 ? 'west' : 'east', zs = z0 === 0 ? 'north' : 'south';
+  body.push(box(`corner_${name}`, [x0, 10, z0], [x0 + 2, 13, z0 + 2], { [xs]: OUT, [zs]: OUT }, 1));
+  const side = [S, 16, 0];
+  body.push(box(`post_${name}`, [x0, 13, z0], [x0 + 2, 16, z0 + 2],
+    { up: [C, 16, 16], [xs]: side, [zs]: side, [opposite[xs]]: side, [opposite[zs]]: side }, 1));
 }
+const mastSide = [S, 18, 0];
+body.push(box('mast', [7, 10, 7], [9, 13, 9], { north: mastSide, south: mastSide, east: mastSide, west: mastSide }, 1));
 
-// --- Outer ring: outer 2..14, 1 px wide, chamfered corners, y 9..11; pivots about X on the posts. ---------------
-const ring = (prefix, lo, hi, tops, contact) => {
-  const [topU, topV, botU, botV] = tops;
-  const bars = [
-    [`${prefix}_north`, [lo + 1, 9, lo], [hi - 1, 11, lo + 1], 'north', 'south', ['west', 'east']],
-    [`${prefix}_south`, [lo + 1, 9, hi - 1], [hi - 1, 11, hi], 'south', 'north', ['west', 'east']],
-    [`${prefix}_west`, [lo, 9, lo + 1], [lo + 1, 11, hi - 1], 'west', 'east', ['north', 'south']],
-    [`${prefix}_east`, [hi - 1, 9, lo + 1], [hi, 11, hi - 1], 'east', 'west', ['north', 'south']],
-  ];
-  return bars.map(([name, a, b, out, inn, ends]) => {
-    const spec = {
-      up: topAt(G, topU, topV, lo, lo, a), down: topAt(G, botU, botV, lo, lo, a),
-      [out]: [G, 0, 20], [inn]: [G, 0, 22],
-      ...Object.fromEntries(ends.map(e => [e, [G, 10, 20]])),
-    };
-    for (const side of contact[name] ?? []) delete spec[side];
-    return box(name, a, b, spec, 4);
-  });
-};
-// The outer ring's west/east bars run against the posts' inner faces; outside the posts they stay exposed.
-const outerRing = ring('outer_ring', 2, 14, [0, 0, 12, 0], {});
-
-// --- Inner ring: outer 5..11, y 9..11; pivots about Z on two brass pins that reach the outer ring. --------------
-const innerRing = [
-  ...ring('inner_ring', 5, 11, [0, 12, 6, 12], {}),
-  box('inner_ring_pin_north', [7, 9, 3], [9, 11, 5], { up: [G, 16, 12], down: [G, 16, 14], west: [G, 18, 12], east: [G, 18, 12] }, 4),
-  box('inner_ring_pin_south', [7, 9, 11], [9, 11, 13], { up: [G, 16, 12], down: [G, 16, 14], west: [G, 18, 12], east: [G, 18, 12] }, 4),
+// --- Swashplate partial: plate (three cubes for the chamfer) and the iron hub on top; tilts about (8, 13.5, 8). ---
+const PT = [W, 0, 0, 4, 4], PB = [W, 8, 0, 4, 4], LIT = [W, 0, 10], SHADE = [W, 0, 11];
+const plate = [
+  box('plate_core', [4, 13, 5], [12, 14, 11], { up: PT, down: PB, west: LIT, east: SHADE, north: LIT, south: SHADE }, 4),
+  box('plate_north', [5, 13, 4], [11, 14, 5], { up: PT, down: PB, north: LIT, west: LIT, east: SHADE }, 4),
+  box('plate_south', [5, 13, 11], [11, 14, 12], { up: PT, down: PB, south: SHADE, west: LIT, east: SHADE }, 4),
+  box('plate_hub', [7, 14, 7], [9, 15, 9],
+    { up: [W, 20, 0], north: [W, 22, 0], south: [W, 22, 0], east: [W, 22, 0], west: [W, 22, 0] }, 5),
 ];
-// The pins' own end faces are omitted where they meet the rings, so nothing is coplanar.
 
-// --- Rotor: iron hub y 8..14 through the centre, four brass vanes y 12..13 above the inner ring. -----------------
-const rotor = [
-  box('rotor_hub', [7, 8, 7], [9, 14, 9], {
-    up: [G, 24, 0], down: [G, 24, 2], north: [G, 26, 0], south: [G, 26, 0], east: [G, 26, 0], west: [G, 26, 0],
-  }, 5),
-  box('rotor_vane_north', [7, 12, 6], [9, 13, 7], {
-    up: topAt(G, 24, 6, 6, 6, [7, 12, 6]), down: topAt(G, 28, 6, 6, 6, [7, 12, 6]),
-    north: [G, 26, 10], west: [G, 28, 10], east: [G, 28, 10],
-  }, 5),
-  box('rotor_vane_south', [7, 12, 9], [9, 13, 10], {
-    up: topAt(G, 24, 6, 6, 6, [7, 12, 9]), down: topAt(G, 28, 6, 6, 6, [7, 12, 9]),
-    south: [G, 24, 10], west: [G, 28, 10], east: [G, 28, 10],
-  }, 5),
-  box('rotor_vane_west', [6, 12, 7], [7, 13, 9], {
-    up: topAt(G, 24, 6, 6, 6, [6, 12, 7]), down: topAt(G, 28, 6, 6, 6, [6, 12, 7]),
-    west: [G, 24, 10], north: [G, 28, 10], south: [G, 28, 10],
-  }, 5),
-  box('rotor_vane_east', [9, 12, 7], [10, 13, 9], {
-    up: topAt(G, 24, 6, 6, 6, [9, 12, 7]), down: topAt(G, 28, 6, 6, 6, [9, 12, 7]),
-    east: [G, 24, 10], north: [G, 28, 10], south: [G, 28, 10],
-  }, 5),
+// --- Pushrods: brass, y 8..13, under the plate's edge. The renderer draws the north rod four times. --------------
+const rod = (name, a, b) => {
+  const spec = {};
+  for (const s of ['north', 'south', 'east', 'west']) spec[s] = size(s, a, b)[0] === 2 ? [W, 0, 12] : [W, 2, 12];
+  return box(name, a, b, spec, 3);
+};
+const rods = [
+  rod('pushrod_north', [7, 8, 4], [9, 13, 5]),
+  rod('pushrod_south', [7, 8, 11], [9, 13, 12]),
+  rod('pushrod_west', [4, 8, 7], [5, 13, 9]),
+  rod('pushrod_east', [11, 8, 7], [12, 13, 9]),
 ];
 
 writeProject(target, {
-  name: 'gyro_controller', elements: [...frame, ...outerRing, ...innerRing, ...rotor], textures,
-  groups: [group('frame', [8, 0, 8], frame), group('outer_ring', [8, 10, 8], outerRing),
-    group('inner_ring', [8, 10, 8], innerRing), group('rotor', [8, 10, 8], rotor)],
+  name: 'gyro_controller', elements: [...body, ...plate, ...rods], textures,
+  groups: [group('body', [8, 0, 8], body), group('swashplate', [8, 13.5, 8], plate), group('pushrods', [8, 13.5, 8], rods)],
 });
-console.log(`Wrote gyro_controller.bbmodel: ${frame.length} fixed, ${outerRing.length} outer ring, `
-  + `${innerRing.length} inner ring and ${rotor.length} rotor cubes.`);
+console.log(`Wrote gyro_controller.bbmodel: ${body.length} fixed, ${plate.length} swashplate and ${rods.length} pushrod cubes.`);

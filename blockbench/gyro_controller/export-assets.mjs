@@ -1,20 +1,19 @@
 // Mechanical export only: geometry and embedded textures come from the saved .bbmodel.
-// base = fixed frame (blockstate), outer_ring / inner_ring / rotor = partials the renderer turns about the gimbal
-// pivot (8, 10, 8) in world position (no shift), item = every part at rest, so the item needs no custom renderer.
+// base = fixed body (blockstate); swashplate = partial the renderer tilts about PIVOT and turns about its own axis;
+// pushrod = the north pushrod, which the renderer draws four times (turned about the block's Y) and slides with the
+// plate's edge; item = every part at rest, so the item needs no custom renderer. All partials stay in world position.
 import { mkdirSync } from 'node:fs';
 import { exportBlockModel, NS } from '../_tools/bbtools.mjs';
 
-export const PIVOT = [8, 10, 8]; // GyroControllerRenderer.PIVOT_* in block pixels
+export const PIVOT = [8, 13.5, 8]; // GyroControllerRenderer.PIVOT_* in block pixels
 const projectUrl = new URL('gyro_controller.bbmodel', import.meta.url);
 const assetsUrl = new URL(`../../src/main/resources/assets/${NS}/`, import.meta.url);
 mkdirSync(new URL('models/block/gyro_controller/', assetsUrl), { recursive: true });
 
-const part = prefix => c => c.name.startsWith(prefix);
-const moving = c => ['outer_ring', 'inner_ring', 'rotor_'].some(p => c.name.startsWith(p));
+const moving = c => c.name.startsWith('plate_') || c.name.startsWith('pushrod_');
 const base = exportBlockModel({ projectUrl, assetsUrl, model: 'gyro_controller/base', select: c => !moving(c), cull: true });
-const outer = exportBlockModel({ projectUrl, assetsUrl, model: 'gyro_controller/outer_ring', select: part('outer_ring'), textures: 'verify' });
-const inner = exportBlockModel({ projectUrl, assetsUrl, model: 'gyro_controller/inner_ring', select: part('inner_ring'), textures: 'verify' });
-const rotor = exportBlockModel({ projectUrl, assetsUrl, model: 'gyro_controller/rotor', select: part('rotor_'), textures: 'verify' });
+const plate = exportBlockModel({ projectUrl, assetsUrl, model: 'gyro_controller/swashplate', select: c => c.name.startsWith('plate_'), textures: 'verify' });
+const rod = exportBlockModel({ projectUrl, assetsUrl, model: 'gyro_controller/pushrod', select: c => c.name === 'pushrod_north', textures: 'verify' });
 const item = exportBlockModel({ projectUrl, assetsUrl, model: 'gyro_controller/item', textures: 'verify' });
-console.log(`Exported gyro_controller: base ${base.cubes}, outer ring ${outer.cubes}, inner ring ${inner.cubes}, `
-  + `rotor ${rotor.cubes}, item ${item.cubes} cubes; three 32x32 textures.`);
+console.log(`Exported gyro_controller: base ${base.cubes}, swashplate ${plate.cubes}, pushrod ${rod.cubes}, `
+  + `item ${item.cubes} cubes; three 32x32 textures.`);

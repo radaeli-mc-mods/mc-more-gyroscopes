@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gyro Controller — Protótipos</title>
+  <meta name="claude:search" content="Protótipo voxel interativo com três linhas de design para um bloco controlador de giroscópios num mod de Minecraft. O leitor gira os modelos, anima as peças de latão e escolhe uma opção.">
+  <style>
+    :root{--background:#101318;--card:#181c23;--content:#12151b;--border:#2b313c;--foreground:#ece7e0;--muted:#9a9ea6;--primary:#cea05a}
+    *{box-sizing:border-box;min-width:0}
+    body{margin:0;background:var(--background);color:var(--foreground);font:13px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+    .wrap{max-width:1280px;margin:0 auto;padding:20px 16px;display:grid;gap:16px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:14px}
+    header.card{display:flex;gap:12px;align-items:flex-start}
+    .stripe{width:6px;align-self:stretch;border-radius:3px;background:var(--primary)}
+    h1{font-size:15px;margin:0;font-weight:600}h2{font-size:14px;margin:0;font-weight:600}
+    .muted{color:var(--muted)}.mono{font-family:ui-monospace,Consolas,monospace}
+    .badge{font:11px ui-monospace,Consolas,monospace;padding:2px 7px;border:1px solid var(--border);border-radius:4px;color:var(--muted);white-space:nowrap}
+    .badge.rec{color:#f7cb6c;border-color:rgba(206,160,90,.45);background:rgba(206,160,90,.14)}
+    .bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+    .bar .group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    button{font:inherit;font-size:12px;color:var(--foreground);background:transparent;border:1px solid var(--border);border-radius:4px;padding:5px 10px;cursor:pointer}
+    button:hover{border-color:var(--primary)}button.on{border-color:var(--primary);background:rgba(206,160,90,.16)}
+    label{display:flex;gap:6px;align-items:center;font-size:12px;cursor:pointer;user-select:none}
+    input[type=range]{accent-color:var(--primary)}input[type=checkbox]{accent-color:var(--primary)}
+    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+    @media (max-width:1000px){.grid{grid-template-columns:minmax(0,1fr)}}
+    .opt{display:grid;gap:10px;align-content:start}
+    .opt.sel{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary) inset}
+    .head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:flex-start}.head>div:last-child{flex:none}
+    .view{border:1px solid var(--border);border-radius:6px;overflow:hidden;background:var(--content)}
+    canvas.voxel-viewport{display:block;width:100%;touch-action:none;cursor:grab}
+    canvas.voxel-viewport:active{cursor:grabbing}
+    .ctl{display:grid;gap:6px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--content)}
+    .ctl .row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+    .ctl input[type=range]{flex:1}
+    ul{margin:0;padding-left:18px}li{margin:2px 0}
+    .pros li::marker{color:#8cc084}.cons li::marker{color:#e5534b}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="card">
+    <div class="stripe"></div>
+    <div style="flex:1">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <h1>Gyro Controller — 3 linhas de design</h1>
+        <span class="badge">1 texel = 1 unidade</span>
+        <span class="badge">industrial iron + latão</span>
+      </div>
+      <p class="muted" style="margin:4px 0 0">Protótipo de baixo nível. Todas as opções são uma carcaça quase cheia de industrial iron rebitada, sem tela nem terminal. O latão aparece só nas peças de comando que se mexem. Arraste nos viewports para girar e clique num card para marcá-lo.</p>
+    </div>
+  </header>
+
+  <div class="card bar">
+    <div class="group">
+      <span class="muted">Ângulo:</span>
+      <button data-angle="iso">3/4 frente</button>
+      <button data-angle="rear">Traseira</button>
+      <button data-angle="top">Topo</button>
+      <button data-angle="side">Lateral</button>
+      <button data-angle="low">Rente ao chão</button>
+    </div>
+    <div class="group">
+      <label><input id="chk-active" type="checkbox" checked /> Controller ativo (anima)</label>
+      <label><input id="chk-grid" type="checkbox" /> Grade 1px</label>
+      <label class="muted">Zoom <input id="zoom" type="range" min="10" max="24" value="15" /> <span id="zoom-val" class="mono" style="color:var(--foreground)">15px/u</span></label>
+    </div>
+  </div>
+
+  <div class="grid" id="options"></div>
+</div>
+
+<script>
+{
+// =========================================================================
+// 1. PALETA (bbtools.mjs do mod: industrial iron 1–9, vazio 0, rebites R/r, latão a–h)
+// =========================================================================
+const PALETTE = {
+  "0": "#222227", "1": "#2B2B2E", "2": "#353438", "3": "#3F3E42", "4": "#444444", "5": "#494848",
+  "6": "#4F4F4F", "7": "#595858", "8": "#676161", "9": "#757171",
+  "R": "#989797", "r": "#8D8B8B",
+  "a": "#592424", "b": "#724731", "c": "#9E6947", "d": "#BF8E55", "e": "#CEA05A", "f": "#E4B763", "g": "#F7CB6C", "h": "#FFEB8C"
+};
+const EMISSIVE = new Set();
+
+// =========================================================================
+// 2. PINTORES DE FACE (mapas de caracteres gerados; nada de ruído)
+// =========================================================================
+const grid = (w, h, fn) => Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => fn(x, y, w, h)).join(""));
+// Painel de ferro: luz em cima/esquerda, sombra embaixo/direita, rebites nos cantos.
+const iron = (o = {}) => (w, h) => grid(w, h, (x, y) => {
+  const rivet = o.rivets !== false && w >= 5 && h >= 5 && (x === 1 || x === w - 2) && (y === 1 || y === h - 2);
+  if (rivet) return y === 1 ? "R" : "r";
+  if (y === 0) return "9"; if (x === 0) return "8";
+  if (y === h - 1) return "2"; if (x === w - 1) return "3";
+  if (o.seam && y === Math.floor(h / 2)) return "4";
+  if (o.vents && y >= 2 && y < h - 2 && (x >= 3 && x < w - 3) && x % 2 === 1 && y % 3 !== 1) return "0";
+  return o.fill || "6";
+});
+const flat = ch => (w, h) => grid(w, h, () => ch);
+// Latão: aceso em cima e à esquerda, sombra embaixo.
+const brass = (o = {}) => (w, h) => grid(w, h, (x, y) => {
+  if (o.mark && x === 0) return "b";
+  if (y === 0) return "g"; if (x === 0) return "f";
+  if (y === h - 1) return "c"; if (x === w - 1) return "d";
+  return "e";
+});
+// Disco de latão visto de cima. A rotação gira só a textura (dentes e marca), a geometria fica alinhada.
+const disc = (o = {}) => (w, h) => grid(w, h, (x, y) => {
+  const cx = (w - 1) / 2, cy = (h - 1) / 2, d = Math.hypot(x - cx, y - cy), R = Math.min(w, h) / 2;
+  if (d > R - 0.15) return ".";
+  const ang = Math.atan2(y - cy, x - cx) - (o.angle || 0) * Math.PI / 180;
+  if (o.teeth && d > R - 1.2) { const k = ((ang / (2 * Math.PI / o.teeth)) % 1 + 1) % 1; return k < 0.5 ? "f" : "c"; }
+  if (o.hub && d < o.hub) return d < o.hub - 0.9 ? "9" : "7";
+  if (o.mark) { const m = ((ang % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; if (Math.abs(m) < 0.4 && d > (o.hub || 0)) return "b"; }
+  if (o.spokes && d < R - 1.2) { const k = ((ang / (Math.PI / 2)) % 1 + 1) % 1; if (k < 0.18 || k > 0.82) return "d"; return "c"; }
+  return x + y < w - 1 ? "f" : "e";
+});
+// Lateral de um disco fino: só o miolo aparece, para não parecer uma caixa.
+const rim = (w, h) => grid(w, h, (x) => { const c = (w - 1) / 2; return Math.abs(x - c) <= w * 0.36 ? (Math.abs(x - c) < w * 0.15 ? "e" : "d") : "."; });
+const faceDims = (from, to, face) => {
+  const dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
+  return face === "up" || face === "down" ? [dx, dz] : face === "north" || face === "south" ? [dx, dy] : [dz, dy];
+};
+// Um cuboide: pinta cada face com o pintor da face, ou com `all`.
+function box(name, from, to, paint, extra = {}) {
+  const faces = {};
+  for (const f of ["north", "south", "east", "west", "up", "down"]) {
+    const p = paint[f] === undefined ? paint.all : paint[f];
+    if (!p) continue;
+    const [w, h] = faceDims(from, to, f);
+    faces[f] = p(w, h, f);
+  }
+  return { name, from, to, faces, ...extra };
+}
+
+// =========================================================================
+// 3. AS TRÊS OPÇÕES
+// =========================================================================
+// A — Swashplate: prato de comando inclinado no ângulo alvo, bielas aos quatro lados acompanhando.
+function optionA(t) {
+  const P = [8, 14.5, 8], sx = Math.sin(t.ax * Math.PI / 180), sz = Math.sin(t.az * Math.PI / 180);
+  const tilt = [{ axis: "x", deg: t.ax, pivot: P }, { axis: "z", deg: t.az, pivot: P }];
+  const rod = (name, from, to, dy) => box(name, from, [to[0], 14 + dy, to[2]], { all: brass() }, { layer: 1 });
+  return [
+    box("carcaca", [0, 0, 0], [16, 12, 16], { all: iron({ vents: true }), up: iron({ fill: "4" }), down: flat("3") }),
+    box("borda_n", [0, 12, 0], [16, 13, 2], { all: iron({ rivets: false }), down: null }),
+    box("borda_s", [0, 12, 14], [16, 13, 16], { all: iron({ rivets: false }), down: null }),
+    box("borda_w", [0, 12, 2], [2, 13, 14], { all: iron({ rivets: false }), down: null }),
+    box("borda_e", [14, 12, 2], [16, 13, 14], { all: iron({ rivets: false }), down: null }),
+    box("anel_fixo", [4, 12, 4], [12, 13, 12], { all: iron({ rivets: false, fill: "5" }), up: disc({ hub: 1.5 }), down: null }),
+    box("mastro", [7, 13, 7], [9, 14, 9], { all: iron({ rivets: false, fill: "7" }), down: null }),
+    rod("biela_n", [7, 12, 3], [9, 0, 4], 4.5 * sx),
+    rod("biela_s", [7, 12, 12], [9, 0, 13], -4.5 * sx),
+    rod("biela_w", [3, 12, 7], [4, 0, 9], -4.5 * sz),
+    rod("biela_e", [12, 12, 7], [13, 0, 9], 4.5 * sz),
+    box("prato", [3, 14, 3], [13, 15, 13], { up: disc({ hub: 2, mark: true, angle: t.spin }), down: disc(), north: rim, south: rim, east: rim, west: rim }, { xf: tilt, layer: 2 }),
+    box("cubo", [7, 15, 7], [9, 16, 9], { all: iron({ rivets: false, fill: "8" }) }, { xf: tilt, layer: 3 }),
+  ];
+}
+// B — Trem de distribuição: engrenagem mestra no centro, uma engrenagem de saída voltada para cada face.
+function optionB(t) {
+  const gear = (name, cx, cz, r, o) => box(name, [cx - r, 13, cz - r], [cx + r, 14, cz + r], { up: disc(o), north: rim, south: rim, east: rim, west: rim });
+  const boss = (name, from, to, up) => box(name, from, to, { all: iron({ rivets: false, fill: "7" }), up: () => up, down: null });
+  return [
+    box("carcaca", [0, 0, 0], [16, 13, 16], { all: iron({ seam: true }), up: iron({ fill: "4", rivets: false }), down: flat("3") }),
+    boss("bossa_nw", [0, 13, 0], [3, 15, 3], ["9R8", "988", "876"]),
+    boss("bossa_ne", [13, 13, 0], [16, 15, 3], ["8R9", "889", "678"]),
+    boss("bossa_sw", [0, 13, 13], [3, 15, 16], ["876", "988", "9r8"]),
+    boss("bossa_se", [13, 13, 13], [16, 15, 16], ["678", "889", "8r9"]),
+    gear("engr_mestra", 8, 8, 4, { teeth: 8, hub: 1.6, mark: true, angle: t.spin }),
+    gear("engr_n", 8, 2, 2, { hub: 0.8, mark: true, angle: -t.spin * 2 }),
+    gear("engr_s", 8, 14, 2, { hub: 0.8, mark: true, angle: -t.spin * 2 + 30 }),
+    gear("engr_w", 2, 8, 2, { hub: 0.8, mark: true, angle: -t.spin * 2 + 15 }),
+    gear("engr_e", 14, 8, 2, { hub: 0.8, mark: true, angle: -t.spin * 2 + 45 }),
+    box("eixo_mestra", [7, 14, 7], [9, 15, 9], { all: iron({ rivets: false, fill: "8" }), down: null }),
+  ];
+}
+// C — Tambor de cames: programador mecânico atrás de uma janela na frente.
+// O tambor fica alinhado; os cames de latão sobem pela face à medida que ele gira.
+function optionC(t) {
+  const els = [
+    box("base", [0, 0, 0], [16, 6, 16], { all: iron(), up: flat("4"), down: flat("3") }),
+    box("tampa", [0, 11, 0], [16, 14, 16], { all: iron({ rivets: false }), up: iron({ fill: "4" }), down: flat("2") }),
+    box("fundo", [0, 6, 6], [16, 11, 16], { all: iron({ vents: true, rivets: false }), north: flat("1"), up: null, down: null }),
+    box("pilar_w", [0, 6, 0], [2, 11, 6], { all: iron({ rivets: false }), up: null, down: null }),
+    box("pilar_e", [14, 6, 0], [16, 11, 6], { all: iron({ rivets: false }), up: null, down: null }),
+    box("tambor", [2, 7, 2], [14, 10, 5], { all: brass(), north: (w, h) => grid(w, h, (x, y) => (x % 3 === 0 ? "c" : y === 0 ? "f" : y === h - 1 ? "d" : "e")) }),
+  ];
+  const phase = t.spin / 60;
+  [3, 5, 7, 9, 11, 12].forEach((x, i) => {
+    const k = ((phase + i * 1.7) % 4 + 4) % 4;
+    if (k < 3) { const y = 7 + Math.floor(k); els.push(box(`came_${i}`, [x, y, 1], [x + 1, y + 1, 2], { all: brass() })); }
+  });
+  return els;
+}
+
+const OPTIONS = [
+  { id: "A", name: "A · Swashplate", rec: true, build: optionA,
+    tagline: "Unidade de comando aeronáutica: o prato de latão coordena as bielas, como o swashplate de um rotor.",
+    pros: ["Lê como 'comando', não como estabilizador", "O prato inclina até o ângulo alvo X/Z, então a animação tem função", "Silhueta limpa: carcaça cheia com um poço raso no topo"],
+    cons: ["Continua precisando de renderer", "Visto de lado, o prato fica só 1–3 px acima da borda"] },
+  { id: "B", name: "B · Trem de distribuição", build: optionB,
+    tagline: "A engrenagem mestra distribui o comando para quatro saídas, uma voltada para cada face e para os gyros.",
+    pros: ["Lê como coordenação e combina muito com o Create", "Gira só quando o controller está ativo", "Nada sai da forma do bloco"],
+    cons: ["Não mostra o ângulo alvo", "As engrenagens no topo podem lembrar um bloco cinético do Create"] },
+  { id: "C", name: "C · Tambor de cames", build: optionC,
+    tagline: "Programador mecânico: o tambor de latão gira devagar atrás de uma janela frontal e os cames passam pela frente.",
+    pros: ["Remete a um 'programa de controle' sem ser computador", "Tem frente legível (FACING) para compor a nave", "Os cames correndo pela frente são bem visíveis"],
+    cons: ["A janela frontal se aproxima da ideia de painel", "Mais cubos e mais pintura do que as outras opções"] },
+];
+
+// =========================================================================
+// 4. MOTOR VOXEL (o do estúdio, com transformação opcional por elemento)
+// =========================================================================
+const FACE_NORMALS = { north: [0, 0, -1], south: [0, 0, 1], east: [1, 0, 0], west: [-1, 0, 0], up: [0, 1, 0], down: [0, -1, 0] };
+const FACE_SHADE = { up: 1.0, north: 0.88, south: 0.86, east: 0.76, west: 0.78, down: 0.62 };
+function shadeHex(hex, f) {
+  if (f >= 0.999) return hex;
+  const n = parseInt(hex.slice(1), 16);
+  return `rgb(${Math.round(((n >> 16) & 255) * f)},${Math.round(((n >> 8) & 255) * f)},${Math.round((n & 255) * f)})`;
+}
+function faceCorners(el, f) {
+  const [x1, y1, z1] = el.from, [x2, y2, z2] = el.to;
+  return { north: [[x2, y2, z1], [x1, y2, z1], [x2, y1, z1]], south: [[x1, y2, z2], [x2, y2, z2], [x1, y1, z2]],
+    east: [[x2, y2, z2], [x2, y2, z1], [x2, y1, z2]], west: [[x1, y2, z1], [x1, y2, z2], [x1, y1, z1]],
+    up: [[x1, y2, z1], [x2, y2, z1], [x1, y2, z2]], down: [[x1, y1, z2], [x2, y1, z2], [x1, y1, z1]] }[f];
+}
+function rotate(p, axis, deg, pv) {
+  const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+  const x = p[0] - pv[0], y = p[1] - pv[1], z = p[2] - pv[2];
+  const q = axis === "x" ? [x, y * c - z * s, y * s + z * c] : axis === "y" ? [x * c + z * s, y, -x * s + z * c] : [x * c - y * s, x * s + y * c, z];
+  return [q[0] + pv[0], q[1] + pv[1], q[2] + pv[2]];
+}
+const applyXf = (el, p) => (el.xf || []).reduceRight((acc, t) => rotate(acc, t.axis, t.deg, t.pivot), p);
+const applyXfDir = (el, n) => { const o = applyXf(el, [0, 0, 0]), q = applyXf(el, n); return [q[0] - o[0], q[1] - o[1], q[2] - o[2]]; };
+function sortElementsPainter(elements, v) {
+  const n = elements.length, adj = Array.from({ length: n }, () => []), indeg = new Array(n).fill(0);
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const a = elements[i], b = elements[j]; let d = 0;
+    for (let ax = 0; ax < 3; ax++) {
+      if (a.to[ax] <= b.from[ax] + 1e-6) { if (v[ax] > 1e-6) { d = -1; break; } if (v[ax] < -1e-6) { d = 1; break; } }
+      else if (b.to[ax] <= a.from[ax] + 1e-6) { if (v[ax] > 1e-6) { d = 1; break; } if (v[ax] < -1e-6) { d = -1; break; } }
+    }
+    if (d === -1) { adj[i].push(j); indeg[j]++; } else if (d === 1) { adj[j].push(i); indeg[i]++; }
+  }
+  const depth = el => [0, 1, 2].reduce((s, k) => s + ((el.from[k] + el.to[k]) / 2 - 8) * v[k], 0);
+  const q = []; for (let i = 0; i < n; i++) if (!indeg[i]) q.push(i);
+  const out = [];
+  while (q.length) { q.sort((a, b) => depth(elements[a]) - depth(elements[b])); const u = q.shift(); out.push(elements[u]); for (const w of adj[u]) if (!--indeg[w]) q.push(w); }
+  return out.length < n ? [...elements].sort((a, b) => depth(a) - depth(b)) : out;
+}
+function renderVoxelScene(canvas, elements, cam, opts = {}) {
+  const dpr = window.devicePixelRatio || 1, cssW = canvas.clientWidth || 360, cssH = canvas.height / (canvas._dpr || 1);
+  canvas._dpr = dpr; canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const bg = ctx.createRadialGradient(cssW / 2, cssH * .45, 20, cssW / 2, cssH / 2, cssW * .7);
+  bg.addColorStop(0, "#22272F"); bg.addColorStop(1, "#15181E");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, cssW, cssH);
+  const cY = Math.cos(cam.yaw), sY = Math.sin(cam.yaw), cP = Math.cos(cam.pitch), sP = Math.sin(cam.pitch);
+  const view = [sY * cP, sP, -cY * cP], scale = cam.zoom, cx = cssW / 2, cy = cssH * .55;
+  const project = p => { const x = p[0] - 8, y = p[1] - 8, z = p[2] - 8, xr = x * cY + z * sY, zr = -x * sY + z * cY; return { x: cx + xr * scale, y: cy - (y * cP + zr * sP) * scale }; };
+  ctx.strokeStyle = "rgba(246,237,216,0.07)"; ctx.lineWidth = 1;
+  for (let g = 0; g <= 16; g += 4) for (const [a, b] of [[[g, 0, 0], [g, 0, 16]], [[0, 0, g], [16, 0, g]]]) {
+    const p = project(a), q = project(b); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+  }
+  const layers = [...new Set(elements.map(e => e.layer || 0))].sort((a, b) => a - b);
+  for (const el of layers.flatMap(L => sortElementsPainter(elements.filter(e => (e.layer || 0) === L), view))) {
+    for (const f of ["down", "up", "north", "south", "west", "east"]) {
+      const rows = el.faces[f]; if (!rows || !rows.length) continue;
+      const nrm = applyXfDir(el, FACE_NORMALS[f]);
+      if (nrm[0] * view[0] + nrm[1] * view[1] + nrm[2] * view[2] <= 1e-4) continue;
+      const [a, b, c] = faceCorners(el, f).map(p => project(applyXf(el, p)));
+      const cols = rows[0].length, n = rows.length, shade = FACE_SHADE[f];
+      ctx.save();
+      ctx.setTransform((b.x - a.x) / cols * dpr, (b.y - a.y) / cols * dpr, (c.x - a.x) / n * dpr, (c.y - a.y) / n * dpr, a.x * dpr, a.y * dpr);
+      for (let r = 0; r < n; r++) for (let k = 0; k < cols; k++) {
+        const hex = PALETTE[rows[r][k]]; if (!hex) continue;
+        ctx.fillStyle = EMISSIVE.has(rows[r][k]) ? hex : shadeHex(hex, shade);
+        ctx.fillRect(k - .03, r - .03, 1.06, 1.06);
+      }
+      if (opts.grid) {
+        ctx.strokeStyle = "rgba(0,0,0,0.22)"; ctx.lineWidth = .05;
+        for (let k = 0; k <= cols; k++) { ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k, n); ctx.stroke(); }
+        for (let r = 0; r <= n; r++) { ctx.beginPath(); ctx.moveTo(0, r); ctx.lineTo(cols, r); ctx.stroke(); }
+      }
+      ctx.restore();
+    }
+  }
+}
+
+// =========================================================================
+// 5. PÁGINA: cards, órbita compartilhada, controles e animação
+// =========================================================================
+const cam = { yaw: 0.62, pitch: 0.44, zoom: 15 };
+const state = { selected: "A", ax: 15, az: -10, spin: 0 };
+const host = document.getElementById("options");
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+host.innerHTML = OPTIONS.map(o => `
+  <article class="card opt" data-id="${o.id}">
+    <div class="head">
+      <div><h2>${esc(o.name)}</h2><p class="muted mono" style="margin:2px 0 0">create_more_gyroscopes:gyro_controller</p></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${o.rec ? '<span class="badge rec">Recomendada</span>' : ""}<span class="badge" id="count-${o.id}"></span></div>
+    </div>
+    <div class="view"><canvas id="cv-${o.id}" class="voxel-viewport" height="320"></canvas></div>
+    <p class="muted" style="margin:0">${esc(o.tagline)}</p>
+    ${o.id === "A" ? `<div class="ctl">
+      <div class="row"><span>Alvo X</span><input id="ax" type="range" min="-45" max="45" value="${state.ax}"><span class="mono" id="ax-v"></span></div>
+      <div class="row"><span>Alvo Z</span><input id="az" type="range" min="-45" max="45" value="${state.az}"><span class="mono" id="az-v"></span></div>
+    </div>` : ""}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div><strong style="font-size:12px">Prós</strong><ul class="pros">${o.pros.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>
+      <div><strong style="font-size:12px">Contras</strong><ul class="cons">${o.cons.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>
+    </div>
+    <button class="pick" data-id="${o.id}">Escolher ${o.id}</button>
+  </article>`).join("");
+
+function draw() {
+  const t = { ax: state.ax, az: state.az, spin: state.spin };
+  for (const o of OPTIONS) {
+    const els = o.build(t);
+    document.getElementById(`count-${o.id}`).textContent = `${els.length} cubos`;
+    renderVoxelScene(document.getElementById(`cv-${o.id}`), els, cam, { grid: document.getElementById("chk-grid").checked });
+    document.querySelector(`.opt[data-id="${o.id}"]`).classList.toggle("sel", state.selected === o.id);
+    document.querySelector(`.pick[data-id="${o.id}"]`).classList.toggle("on", state.selected === o.id);
+  }
+  document.getElementById("ax-v").textContent = `${state.ax > 0 ? "+" : ""}${state.ax}°`;
+  document.getElementById("az-v").textContent = `${state.az > 0 ? "+" : ""}${state.az}°`;
+}
+
+function attachOrbit(canvas) {
+  let drag = false, lx = 0, ly = 0;
+  canvas.addEventListener("pointerdown", e => { drag = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove", e => {
+    if (!drag) return;
+    cam.yaw -= (e.clientX - lx) * .012; cam.pitch = Math.max(-1.35, Math.min(1.35, cam.pitch + (e.clientY - ly) * .012));
+    lx = e.clientX; ly = e.clientY; draw();
+  });
+  const stop = () => { drag = false; };
+  canvas.addEventListener("pointerup", stop); canvas.addEventListener("pointercancel", stop);
+}
+OPTIONS.forEach(o => attachOrbit(document.getElementById(`cv-${o.id}`)));
+document.querySelectorAll(".pick").forEach(b => b.addEventListener("click", () => { state.selected = b.dataset.id; draw(); }));
+document.querySelectorAll("[data-angle]").forEach(b => b.addEventListener("click", () => {
+  const a = b.dataset.angle;
+  if (a === "iso") { cam.yaw = .62; cam.pitch = .44; } else if (a === "rear") { cam.yaw = Math.PI - .35; cam.pitch = .3; }
+  else if (a === "top") { cam.yaw = 0; cam.pitch = 1.3; } else if (a === "side") { cam.yaw = Math.PI / 2; cam.pitch = .15; }
+  else if (a === "low") { cam.yaw = .5; cam.pitch = .05; }
+  draw();
+}));
+for (const id of ["ax", "az"]) document.getElementById(id).addEventListener("input", e => { state[id] = Number(e.target.value); draw(); });
+document.getElementById("chk-grid").addEventListener("change", draw);
+document.getElementById("zoom").addEventListener("input", e => { cam.zoom = Number(e.target.value); document.getElementById("zoom-val").textContent = `${cam.zoom}px/u`; draw(); });
+window.addEventListener("resize", draw);
+
+const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (document.getElementById("chk-active").checked && !still) { state.spin = (state.spin + dt * 90) % 1440; draw(); }
+  requestAnimationFrame(tick);
+}
+draw();
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

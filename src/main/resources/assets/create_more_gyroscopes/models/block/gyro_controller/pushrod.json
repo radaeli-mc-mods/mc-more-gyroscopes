@@ -1,0 +1,62 @@
+{
+  "credit": "Made with Blockbench for Create Aeronautics: More Gyroscopes",
+  "parent": "minecraft:block/block",
+  "ambientocclusion": true,
+  "textures": {
+    "2": "create_more_gyroscopes:block/gyro_controller_swashplate",
+    "particle": "create_more_gyroscopes:block/gyro_controller_caps"
+  },
+  "elements": [
+    {
+      "name": "pushrod_north",
+      "from": [
+        7,
+        8,
+        4
+      ],
+      "to": [
+        9,
+        13,
+        5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            6,
+            1,
+            8.5
+          ],
+          "texture": "#2"
+        },
+        "east": {
+          "uv": [
+            1,
+            6,
+            1.5,
+            8.5
+          ],
+          "texture": "#2"
+        },
+        "south": {
+          "uv": [
+            0,
+            6,
+            1,
+            8.5
+          ],
+          "texture": "#2"
+        },
+        "west": {
+          "uv": [
+            1,
+            6,
+            1.5,
+            8.5
+          ],
+          "texture": "#2"
+        }
+      }
+    }
+  ]
+}

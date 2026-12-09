@@ -46,7 +46,7 @@ class GyroscopeResourcesTest {
         assertEquals(GyroscopeRegistry.GYRO_CONTROLLER.get().getStateDefinition().getPossibleStates().stream()
                 .map(GyroscopeResourcesTest::blockstateKey).collect(java.util.stream.Collectors.toSet()),ctrlStates.keySet());
         for(var state:ctrlStates.entrySet()) assertEquals(NS+":block/"+ctrl+"/base",state.getValue().getAsJsonObject().get("model").getAsString());
-        // The item shows the whole gimbal at rest; the placed block bakes only the frame and renders the rest.
+        // The item shows the whole swashplate at rest; the placed block bakes only the frame and renders the rest.
         assertEquals(NS+":block/"+ctrl+"/item",json("assets/"+NS+"/models/item/"+ctrl+".json").get("parent").getAsString());
         assertEquals(ctrlId,json("data/"+NS+"/loot_table/blocks/"+ctrl+".json").getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject().get("name").getAsString());
         assertEquals(ctrlId,json("data/"+NS+"/recipe/"+ctrl+".json").getAsJsonObject("result").get("id").getAsString());
@@ -136,10 +136,34 @@ class GyroscopeResourcesTest {
                     ||to.get(2).getAsDouble()<=5||from.get(2).getAsDouble()>=11,part.get("name")+" intrudes into shaft socket");
         }
     }
+    /**
+     * The controller's swashplate turns about its own axis and tilts up to ±12° on each axis
+     * (GyroControllerRenderer.VISUAL_SCALE × ±45° of target) about (8, 13.5, 8) px: it must stay 1 px inside the
+     * rim (inner faces 6 px from the axis), 1 px above the well floor (y 10) and inside the block.
+     */
+    @Test void controllerSwashplateClearsTheWellAtEveryTiltAndTurn() throws Exception {
+        var elements=json("assets/"+NS+"/models/block/gyro_controller/swashplate.json").getAsJsonArray("elements");
+        double maxRadius=0, minY=99, maxY=-99;
+        for(var e:elements) {
+            var o=e.getAsJsonObject(); var from=o.getAsJsonArray("from"); var to=o.getAsJsonArray("to");
+            for(int c=0;c<8;c++) {
+                double x=((c&1)==0?from:to).get(0).getAsDouble()-8, y=((c&2)==0?from:to).get(1).getAsDouble()-13.5,
+                        z=((c&4)==0?from:to).get(2).getAsDouble()-8;
+                for(int spin=0;spin<360;spin+=5) for(int ax=-12;ax<=12;ax+=24) for(int az=-12;az<=12;az+=24) {
+                    var p=new org.joml.Vector3d(x,y,z).rotateY(Math.toRadians(spin)).rotateZ(Math.toRadians(az)).rotateX(Math.toRadians(ax));
+                    maxRadius=Math.max(maxRadius,Math.max(Math.abs(p.x),Math.abs(p.z)));
+                    minY=Math.min(minY,p.y+13.5); maxY=Math.max(maxY,p.y+13.5);
+                }
+            }
+        }
+        assertTrue(maxRadius<=5.0+1e-6,"swashplate reaches "+maxRadius+" px from the axis; the rim starts at 6");
+        assertTrue(minY>=11.0,"swashplate dips to y "+minY+"; the well floor is at 10");
+        assertTrue(maxY<=16.0,"swashplate rises to y "+maxY);
+    }
     @Test void everyPartialModelExistsAndUsesNoUpstreamAssets() throws Exception {
         for(String model:List.of("gyroscope/base","gyroscope/flywheel","gyroscope/indicator","gyroscope_slab/base","gyroscope_slab/rotor","gyroscope_slab/indicator",
                 "inline_gyroscope/base","inline_gyroscope/rotor","inline_gyroscope/indicator","mini_gyroscope/base","mini_gyroscope/rotor","mini_gyroscope/indicator",
-                "gyro_controller/base","gyro_controller/outer_ring","gyro_controller/inner_ring","gyro_controller/rotor",
+                "gyro_controller/base","gyro_controller/swashplate","gyro_controller/pushrod",
                 "gyro_controller/item")) {
             var data=json("assets/"+NS+"/models/block/"+model+".json");
             assertFalse(data.getAsJsonArray("elements").isEmpty());

@@ -1,19 +1,18 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.0-beta.1] - 2026-12-09
 
 ### Added
 
-- **Gyro Controller** — One per ship. Sets a target tilt on the X and Z axes, and a yaw mode: Free, Damp or Hold heading. Pick a response preset (Gentle, Balanced or Firm), or tune omega and damping yourself in Advanced mode, up to the limits set in the server config. A strength limit caps how much of the ship's gyroscope power it uses. The screen has a Simple and an Advanced view. If a ship has more than one controller, the extras show as inactive in goggles.
-- **Gyroscope config screen** — Right-click a gyroscope with an empty hand to switch it on or off and set its X and Z stiffness. Neighbouring redstone still applies and wins when it is stronger. A Gyro Controller on the ship overrides the gyroscope's own stiffness.
-- **Public API** — `com.radaeli.createmoregyroscopes.api` (`GyroControlApi`, `AttitudeCommandTarget`, `GyroStatus`) lets addons command a ship's attitude and read its status.
+- **Gyro Controller** — One per ship: sets a target tilt on X and Z and a yaw mode (Free, Damp or Hold heading), with response presets or Advanced tuning within the server limits. Its brass swashplate tilts toward the commanded attitude and turns while it flies a ship.
+- **Gyroscope config screen** — Right-click a gyroscope with an empty hand to switch it on or off and set its X and Z stiffness; a Gyro Controller on the ship overrides it.
+- **Public API** — `com.radaeli.createmoregyroscopes.api` lets addons command a ship's attitude and read its status.
 
 ### Changed
 
+- The mod's screens use a riveted industrial iron theme, and their title stays in place while the content scrolls.
+- The Inline Gyroscope now spins a heavy brass flywheel.
 - R-Ui Lib is now a required dependency on the client.
-- **New screen look** — Gyroscope and Gyro Controller screens now use the mod's own industrial iron theme: a riveted iron frame, a brass rotor in the title that spins with your fleet, brass section titles and bevelled iron buttons.
-- **Gyro Controller look** — The controller is now a master gimbal: two brass rings between iron posts tilt to the attitude you command, and a small rotor spins while the controller is flying a ship.
-- **Inline Gyroscope look** — The spinning part is now a heavy brass flywheel, with a taller rim, counterweights and thicker spokes.
 
 ### Notes
 

@@ -171,7 +171,7 @@ final class SmokeWorld {
                         "nearby player can reach sublevel gyro controller");
                 GyroscopeScreens.setControllerAdvanced(false);
                 GyroscopeNetwork.openController(player, subCtrl.getBlockPos(), subCtrl);
-                ClientSmokeCheck.checks.add("gyro controller workshop: gimbal placement, sublevel reach check and open screen");
+                ClientSmokeCheck.checks.add("gyro controller workshop: swashplate placement, sublevel reach check and open screen");
             });
         }
         shot(mc, 1112, "gyro-controller-ui-simple.png");
