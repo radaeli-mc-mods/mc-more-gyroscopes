@@ -28,7 +28,7 @@ compartilhado da seção 3.
 | Mini | **A revisada — rotor aberto compacto** | Rotor exposto sobre um pé de mancal estreito com indicador de redstone. Sem armação externa, montantes ou pinos; shaft encurtado. | Feito |
 | Slab | **B — carcaça blindada** | Caixa de industrial iron com rebites nos cantos e o rotor num poço aberto em cima. Janelas de inspeção mostram o shaft subindo até o rotor. | Feito |
 | Inline | **A — carretel aberto** | Duas placas de mancal de ferro, ligadas por duas longarinas inferiores, enquadram um rotor de latão aberto. O shaft real atravessa o conjunto e aparece nas duas pontas. Escolhida em 2026-11-29. | Feito |
-| Gyro Controller | **A — console de instrumento** | Base e tampa de industrial iron rebitadas (3 px) em volta de um corpo ventilado recuado (14×10×14 px), com mostrador frontal embutido em moldura de latão e 3 marcadores de perfil. Escolhida em 2026-12-02. | Feito |
+| Gyro Controller | **A — gimbal mestre** | Pedestal de industrial iron rebitado com anel de rumo, dois montantes girder no eixo X do modelo e um cardan de latão: anel externo (eixo dos montantes), anel interno (eixo dos pinos) e rotor pequeno no topo. Os anéis inclinam até o ângulo alvo e o rotor gira enquanto o controller governa a nave. Substituiu o "console de instrumento" (que lia como computador) em 2026-12-09. | Feito |
 
 Quando precisar de uma linha nova, apresente **3 opções** em isométrico com medidas em pixels de bloco, cada uma
 com prós, contras e como resolve os princípios 2 e 3, e deixe o usuário escolher antes de modelar.
@@ -210,9 +210,14 @@ inferior quando o eixo está em Z.
 | --- | --- | --- |
 | Placas de mancal | 16 | x/z 1..15, y 0..2 e 14..16, oito peças por placa; furo 5..11 e bucha de latão na face externa |
 | Longarinas | 2 | 2×2 px em x 1..3 e 13..15, z 1..3, y 2..14 |
-| Aro | 4 | Externo 3..13, chanfro de 2 px, largura de 1 px, y 7..9, marca de balanceamento escura no lado norte |
-| Raios | 4 | 2 px de largura e 1 px de comprimento/altura, y 7..8 |
-| Cubo | 1 | Ferro, x/z 5..11, y 6..10; mais largo que o shaft para evitar faces coplanares |
+| Aro | 4 | Externo 3..13, chanfro de 2 px, largura de 1 px, **4 px de altura** (y 6..10), marca de balanceamento escura no lado norte |
+| Contrapesos | 4 | Colunas de latão 1×4×1 px nos degraus do chanfro (x/z 4..5 e 11..12), fechando o aro num octógono |
+| Raios | 4 | 2 px de largura, 1 px de comprimento e 2 px de altura, y 7..9 |
+| Cubo | 1 | Ferro, x/z 5..11, y 6..10, com faces de bucha em latão (topo e base pintados); mais largo que o shaft para evitar faces coplanares |
+
+Revamp de 2026-12-09: o rotor ganhou massa de latão (aro mais alto, contrapesos, raios mais grossos e buchas no
+cubo) para pesar mais que a carcaça de ferro. O orçamento do rotor do inline sobe para **13 cubos**
+(`GyroscopeResourcesTest`), exceção aprovada para esta variante; a varredura e a altura (y 6..10) não mudaram.
 
 O shaft do Create mantém a seção 4×4 e o comprimento normal: dois meios-shafts encontram-se no centro e
 atravessam o cubo. O rotor fica centrado em (8,8,8), sem deslocamento na exportação (`ROTOR_DROP = 0`) nem
@@ -250,15 +255,52 @@ As faixas X/Z ficam no centro das quatro soleiras, entre y 1 e 2, 0,01 px sobre 
 ## 16. Ficha do gyro controller
 
 Fonte `blockbench/gyro_controller/gyro_controller.bbmodel`. Fluxo em `blockbench/gyro_controller/README.md`.
-Linha **A — console de instrumento**, escolhida pelo usuário em 2026-12-02. O bloco ocupa **16×16×16 px**
-orientado em `HORIZONTAL_FACING` (frente padrão em `north`), sem shaft nem rotor giratório.
+Linha **A — gimbal mestre**, escolhida pelo usuário em 2026-12-09 no lugar do console de instrumento: o bloco
+não tem frente de computador nem mostrador. Ocupa **16×16×16 px**, orientado em `HORIZONTAL_FACING` (frente
+padrão em `north`, montantes no eixo X do modelo), sem shaft.
 
 | Peça | Cubos | Medidas (frente NORTH) |
 | --- | --- | --- |
-| Base | 1 | `16×3×16 px`, y 0..3, com rebites nos cantos e ranhura escura de redstone (x/z 5..11, y 1..2) |
-| Corpo recuado | 1 | `14×10×14 px`, x/z 1..15, y 3..13; laterais ventiladas e frente com mostrador escuro + 3 marcas de perfil em latão |
-| Tampa superior | 1 | `16×3×16 px`, y 13..16, com rebites e emblema central em latão |
-| Moldura frontal | 4 | Barras de latão de 1 px em `z 0..1` (`x 2..14, y 4..12`) formando um recuo real de 1 px para o mostrador |
+| Pedestal | 1 | `16×4×16 px`, y 0..4, rebites nos cantos do topo e anel de rumo rebaixado (vazio) com marcas de latão nos quatro pontos; a marca norte é acesa |
+| Pés, montantes e capitéis | 6 | Pés `3×2×4` (y 4..6), montantes girder `2×8×2` em x 0..2 / 14..16, z 7..9 (y 6..14) com bucha de latão na face interna em y 9..11, capitéis rebitados `3×2×4` (y 14..16) |
+| Anel externo | 4 | Externo 2..14, 1 px de largura, chanfro de 1 px, y 9..11; gira em torno do X do modelo |
+| Anel interno e pinos | 6 | Externo 5..11, y 9..11, pinos de latão `2×2×2` em z 3..5 / 11..13; gira em torno do Z do modelo |
+| Rotor | 5 | Cubo de ferro x/z 7..9, y 8..14; quatro palhetas de latão y 12..13 até o raio 2, marca de balanceamento (`b`) na palheta norte |
 
-A paleta usa apenas industrial iron (`1`–`9`), vazio (`0`), rebites (`R`/`r`) e latão (`b`–`h`), sem pixels
-vermelhos nas texturas. O outline e a colisão acompanham o cubo completo de `16×16×16 px`.
+O pivô do cardan é (8, 10, 8) px (`GyroControllerRenderer.PIVOT_*` ↔ `PIVOT` no exportador). Os anéis e o rotor
+são partials em posição de mundo (`outer_ring`, `inner_ring`, `rotor`); o `base` assado é só a estrutura fixa e o
+modelo de item (`item`) junta tudo em repouso. O renderer converte o ângulo alvo do grid (X/Z) para os eixos do
+modelo conforme o `facing` (`GyroControllerRenderer.modelAngles`), aproxima o ângulo com suavização e gira o rotor
+só quando o controller está ativo numa nave.
+
+Folgas com a inclinação máxima do alvo (±45° em cada eixo): o anel interno varre √10 ≈ 3,16 px contra o
+interior do externo a 5 px; o rotor fica 1 px acima do anel interno e varre ≈ 3,74 px do pivô, a 1,26 px do anel
+externo; o anel externo não desce abaixo de y ≈ 5 e não alcança o pedestal (y 4) nem os pés. A paleta usa só
+industrial iron, vazio, rebites e latão, sem vermelho. O outline e a colisão continuam o cubo completo.
+
+## 17. Telas e HUD
+
+As telas do mod (Gyro Controller e configuração de cada gyro) seguem o mesmo nível de acabamento das telas do Fly by
+Instruments, com identidade própria em **ferro industrial**, escolhida em 2026-12-09. O tema é `GyroTheme`
+(R-Ui Lib 0.13), e o painel é `GyroHudPanel`.
+
+- **Painel:** placa de grafite quase opaca (`#262629`) numa moldura de ferro com bisel aceso em cima e à esquerda
+  (`#757171`/`#676161`) e sombreado embaixo e à direita, com **rebites** nos cantos livres (cabeça `#989797`). Faixa de
+  acento de 2 px à esquerda, na cor do estado.
+- **Latão só no que gira:** o rotor da placa de título, os títulos de seção, a opção escolhida e o polegar da barra
+  de rolagem. Ferro é tudo o que fica parado.
+- **Placa de título:** faixa de ferro mais clara fechada por régua de latão, com o **rotor** num poço escuro antes do
+  título. O rotor gira na velocidade da frota (gyro: escala de potência; controller: estabilidade, só quando ativo),
+  fica parado e cinza sem energia e toma a cor do estado em aviso ou erro. Título à esquerda com sombra, metadado
+  apagado à direita; logo abaixo, a linha `»` com o que importa agora.
+- **Seções:** divisor da R-Ui Lib com 4 px livres acima e abaixo, título curto em maiúsculas em latão e 2 px extras
+  abaixo do título. A tooltip de seção só responde sobre o título.
+- **Linhas:** rótulo apagado à esquerda, valor à direita cortado com reticências; valor que acabou de mudar acende em
+  âmbar e esmaece. Linha clicável ganha fundo de ferro e um fio de latão à esquerda no hover.
+- **Controles:** teclas de ferro com bisel, contorno de latão no hover; a tecla escolhida fica afundada com rótulo em
+  latão. Listas usam o radio da R-Ui Lib; números usam o stepper `‹ valor ›`, que responde à roda do mouse mesmo
+  quando a tela rola.
+- **Cores com função:** verde (`#8CC084`) quando a frota segura, latão claro para atenção, redstone (`#E5534B`) para
+  falha. Nada de ícones decorativos nem texto de ajuda permanente: dica só em tooltip.
+- **Rolagem:** painel mais alto que a tela rola pela roda, pelas setas/PgUp/PgDn ou pela barra de 2 px com polegar de
+  latão.

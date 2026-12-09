@@ -25,25 +25,27 @@ paint(sides, 'upper_flange_edge', 0, 2, ['95110000001147', '6r5555555555r4']);
 paint(sides, 'bore', 16, 0, ['111111', '000000']);
 paint(sides, 'rail_outer', 0, 5, ['97','R6','76','75','R6','76','75','R6','76','75','R6','43']);
 paint(sides, 'rail_inner', 2, 5, ['76','r5','65','64','r5','65','64','r5','65','64','r5','32']);
-// Thin stepped brass rim keeps light between the rim, four short spokes and a 6 px hub.
-// The hub is wider than the 4 px Create shaft, so its sides cannot z-fight with the shaft.
+// Heavy brass flywheel (2026-12-09 revamp): a 4 px tall stepped rim closed into an octagon by four brass
+// counterweights, 2 px tall spokes and an iron hub with brass bushing faces. The hub is wider than the 4 px Create
+// shaft, so its sides cannot z-fight with the shaft.
 paint(rotor, 'rim_top', 0, 0, [
-  '..hbbffg..', '..e....d..', 'he......ed', 'g........c', 'g........c',
-  'g........c', 'g........c', 'fe......dc', '..d....c..', '..dccccb..',
+  '..hbbffg..', '.ge....dc.', 'he......ed', 'g........c', 'g........c',
+  'g........c', 'g........c', 'fe......dc', '.dd....cc.', '..dccccb..',
 ]);
 paint(rotor, 'rim_bottom', 10, 0, [
-  '..bbbbbb..', '..c....c..', 'bc......cb', 'b........b', 'b........b',
-  'b........b', 'b........b', 'bc......cb', '..c....c..', '..bbbbbb..',
+  '..bbbbbb..', '.bc....cb.', 'bc......cb', 'b........b', 'b........b',
+  'b........b', 'b........b', 'bc......cb', '.bc....cb.', '..bbbbbb..',
 ]);
-paint(rotor, 'rim_outer', 0, 10, ['effffffffe','bccccccccb']);
-paint(rotor, 'rim_mark', 0, 12, ['effbbffffe','bccbbccccb']);
-paint(rotor, 'rim_inner', 10, 10, ['dddddddd','bbbbbbbb']);
-paint(rotor, 'spoke_top', 20, 0, ['fe']);
-paint(rotor, 'spoke_bottom', 20, 1, ['cb']);
-paint(rotor, 'spoke_edge', 20, 2, ['d']);
-paint(rotor, 'hub_top', 24, 0, ['899998','9R8887','988887','988887','9888r7','877776']);
-paint(rotor, 'hub_bottom', 24, 6, ['344443','455554','455554','455554','455554','344443']);
-paint(rotor, 'hub_edge', 20, 12, ['899997','788886','766665','555554']);
+paint(rotor, 'rim_outer', 0, 10, ['effffffffe','dffffffffd','ceeeeeeeec','bccccccccb']);
+paint(rotor, 'rim_mark', 0, 14, ['effbbffffe','dffbbffffd','ceebbeeeec','bccbbccccb']);
+paint(rotor, 'rim_inner', 10, 10, ['dddddddd','cccccccc','cccccccc','bbbbbbbb']);
+paint(rotor, 'weight_side', 18, 10, ['f','e','d','b']);
+paint(rotor, 'spoke_top', 20, 0, ['fe','ed']);
+paint(rotor, 'spoke_bottom', 22, 0, ['cb','cb']);
+paint(rotor, 'spoke_edge', 20, 2, ['d','b']);
+paint(rotor, 'hub_top', 24, 0, ['hggggf','g8998d','g9887d','g9877c','g8776c','fdddcb']);
+paint(rotor, 'hub_bottom', 24, 6, ['dccccb','c3443b','c4554b','c4554b','c3443b','bbbbbb']);
+paint(rotor, 'hub_edge', 20, 12, ['gffffe','899997','766665','dccccb']);
 const textures = [texture('inline_gyroscope_caps', 32, {source:caps,particle:true}),
   texture('inline_gyroscope_sides', 32, {source:sides}), texture('inline_gyroscope_rotor', 32, {source:rotor})];
 const fixed = (tex,u,v,w,h) => face([u,v,u+w,v+h],tex);
@@ -76,23 +78,32 @@ for(const [name,x] of [['west',1],['east',13]]) frame.push(cube(`rail_${name}`,[
 },3));
 const rim=(name,a,b,outer,inner)=>cube(name,a,b,{
   up:top(2,0,0,3,3,a,b),down:bottom(2,10,0,3,13,a,b),
-  ...Object.fromEntries(outer.map(s=>[s,side(2,0,s==='north'?12:10,3,13,9,s,a,b)])),
-  ...Object.fromEntries(inner.map(s=>[s,side(2,10,10,4,12,9,s,a,b)])),
+  ...Object.fromEntries(outer.map(s=>[s,side(2,0,s==='north'?14:10,3,13,10,s,a,b)])),
+  ...Object.fromEntries(inner.map(s=>[s,side(2,10,10,4,12,10,s,a,b)])),
+},4);
+// Counterweights close each 2 px chamfer step diagonally; every face of the 1x1 column is exposed.
+const weight=(name,a,b)=>cube(name,a,b,{
+  up:top(2,0,0,3,3,a,b),down:bottom(2,10,0,3,13,a,b),
+  ...Object.fromEntries(['north','south','east','west'].map(s=>[s,fixed(2,18,10,1,4)])),
 },4);
 const spoke=(name,a,b,along)=>cube(name,a,b,{
-  up:fixed(2,20,0,...(along==='x'?[1,2]:[2,1])),down:fixed(2,20,1,...(along==='x'?[1,2]:[2,1])),
-  ...Object.fromEntries((along==='x'?['north','south']:['west','east']).map(s=>[s,fixed(2,20,2,1,1)])),
+  up:fixed(2,20,0,...(along==='x'?[1,2]:[2,1])),down:fixed(2,22,0,...(along==='x'?[1,2]:[2,1])),
+  ...Object.fromEntries((along==='x'?['north','south']:['west','east']).map(s=>[s,fixed(2,20,2,1,2)])),
 },4);
 // At rest, source and exported partial share centre (8,8,8); no rotor drop or item-only offset.
 const rotors=[
-  rim('rotor_rim_north',[5,7,3],[11,9,4],['north','west','east'],['south']),
-  rim('rotor_rim_south',[5,7,12],[11,9,13],['south','west','east'],['north']),
-  rim('rotor_rim_west',[3,7,5],[4,9,11],['west','north','south'],['east']),
-  rim('rotor_rim_east',[12,7,5],[13,9,11],['east','north','south'],['west']),
-  spoke('rotor_spoke_west',[4,7,7],[5,8,9],'x'),
-  spoke('rotor_spoke_east',[11,7,7],[12,8,9],'x'),
-  spoke('rotor_spoke_north',[7,7,4],[9,8,5],'z'),
-  spoke('rotor_spoke_south',[7,7,11],[9,8,12],'z'),
+  rim('rotor_rim_north',[5,6,3],[11,10,4],['north','west','east'],['south']),
+  rim('rotor_rim_south',[5,6,12],[11,10,13],['south','west','east'],['north']),
+  rim('rotor_rim_west',[3,6,5],[4,10,11],['west','north','south'],['east']),
+  rim('rotor_rim_east',[12,6,5],[13,10,11],['east','north','south'],['west']),
+  weight('rotor_weight_nw',[4,6,4],[5,10,5]),
+  weight('rotor_weight_ne',[11,6,4],[12,10,5]),
+  weight('rotor_weight_sw',[4,6,11],[5,10,12]),
+  weight('rotor_weight_se',[11,6,11],[12,10,12]),
+  spoke('rotor_spoke_west',[4,7,7],[5,9,9],'x'),
+  spoke('rotor_spoke_east',[11,7,7],[12,9,9],'x'),
+  spoke('rotor_spoke_north',[7,7,4],[9,9,5],'z'),
+  spoke('rotor_spoke_south',[7,7,11],[9,9,12],'z'),
   cube('rotor_hub',[5,6,5],[11,10,11],{up:fixed(2,24,0,6,6),down:fixed(2,24,6,6,6),
     ...Object.fromEntries(['north','east','south','west'].map(s=>[s,fixed(2,20,12,6,4)]))},5),
 ];

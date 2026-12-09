@@ -46,7 +46,8 @@ class GyroscopeResourcesTest {
         assertEquals(GyroscopeRegistry.GYRO_CONTROLLER.get().getStateDefinition().getPossibleStates().stream()
                 .map(GyroscopeResourcesTest::blockstateKey).collect(java.util.stream.Collectors.toSet()),ctrlStates.keySet());
         for(var state:ctrlStates.entrySet()) assertEquals(NS+":block/"+ctrl+"/base",state.getValue().getAsJsonObject().get("model").getAsString());
-        assertEquals(NS+":block/"+ctrl+"/base",json("assets/"+NS+"/models/item/"+ctrl+".json").get("parent").getAsString());
+        // The item shows the whole gimbal at rest; the placed block bakes only the frame and renders the rest.
+        assertEquals(NS+":block/"+ctrl+"/item",json("assets/"+NS+"/models/item/"+ctrl+".json").get("parent").getAsString());
         assertEquals(ctrlId,json("data/"+NS+"/loot_table/blocks/"+ctrl+".json").getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject().get("name").getAsString());
         assertEquals(ctrlId,json("data/"+NS+"/recipe/"+ctrl+".json").getAsJsonObject("result").get("id").getAsString());
         assertEquals(3.0,json("data/"+NS+"/physics_block_properties/"+ctrl+".json").getAsJsonObject("properties").get("sable:mass").getAsDouble());
@@ -101,7 +102,8 @@ class GyroscopeResourcesTest {
     @Test void inlineSpoolHasClearanceForItsFullShaftDrivenSweep() throws Exception {
         var rotor=json("assets/"+NS+"/models/block/inline_gyroscope/rotor.json").getAsJsonArray("elements");
         var frame=json("assets/"+NS+"/models/block/inline_gyroscope/base.json").getAsJsonArray("elements");
-        assertTrue(rotor.size()<=10,"Rotor cube budget");
+        // Heavy flywheel revamp (guide §14): rim, four counterweights, spokes and hub.
+        assertTrue(rotor.size()<=13,"Rotor cube budget");
         assertTrue(frame.size()<=20,"Fixed cube budget");
         double radius=0, minY=16, maxY=0;
         for(var element:rotor) {
@@ -137,7 +139,8 @@ class GyroscopeResourcesTest {
     @Test void everyPartialModelExistsAndUsesNoUpstreamAssets() throws Exception {
         for(String model:List.of("gyroscope/base","gyroscope/flywheel","gyroscope/indicator","gyroscope_slab/base","gyroscope_slab/rotor","gyroscope_slab/indicator",
                 "inline_gyroscope/base","inline_gyroscope/rotor","inline_gyroscope/indicator","mini_gyroscope/base","mini_gyroscope/rotor","mini_gyroscope/indicator",
-                "gyro_controller/base")) {
+                "gyro_controller/base","gyro_controller/outer_ring","gyro_controller/inner_ring","gyro_controller/rotor",
+                "gyro_controller/item")) {
             var data=json("assets/"+NS+"/models/block/"+model+".json");
             assertFalse(data.getAsJsonArray("elements").isEmpty());
             for(var texture:data.getAsJsonObject("textures").entrySet()) {

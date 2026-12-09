@@ -81,6 +81,8 @@ public final class GyroControllerScreen extends GyroHudScreen {
 
         GyroHudPanel panel = new GyroHudPanel(WIDTH)
                 .accent(accent)
+                .rotor(payload.onSubLevel() && payload.active() && payload.capacityPercent() > 0
+                        ? 0.25 + 0.75 * payload.stabilizedPercent() / 100.0 : 0.0)
                 .header(tr("block.create_more_gyroscopes.gyro_controller"), tr(KEY + statusKey));
 
         if (payload.onSubLevel() && !payload.active()) {

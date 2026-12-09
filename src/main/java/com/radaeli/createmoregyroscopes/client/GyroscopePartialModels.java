@@ -14,6 +14,9 @@ public final class GyroscopePartialModels {
     public static final PartialModel INLINE_INDICATOR = model("inline_gyroscope/indicator");
     public static final PartialModel MINI_ROTOR = model("mini_gyroscope/rotor");
     public static final PartialModel MINI_INDICATOR = model("mini_gyroscope/indicator");
+    public static final PartialModel CONTROLLER_OUTER_RING = model("gyro_controller/outer_ring");
+    public static final PartialModel CONTROLLER_INNER_RING = model("gyro_controller/inner_ring");
+    public static final PartialModel CONTROLLER_ROTOR = model("gyro_controller/rotor");
 
     public static PartialModel rotor(GyroVariant variant) {
         return switch (variant) {

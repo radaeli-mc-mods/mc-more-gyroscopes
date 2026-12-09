@@ -1,0 +1,389 @@
+{
+  "credit": "Made with Blockbench for Create Aeronautics: More Gyroscopes",
+  "parent": "minecraft:block/block",
+  "ambientocclusion": true,
+  "textures": {
+    "2": "create_more_gyroscopes:block/gyro_controller_gimbal",
+    "particle": "create_more_gyroscopes:block/gyro_controller_caps"
+  },
+  "elements": [
+    {
+      "name": "inner_ring_north",
+      "from": [
+        6,
+        9,
+        5
+      ],
+      "to": [
+        10,
+        11,
+        6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            10,
+            2,
+            11
+          ],
+          "texture": "#2"
+        },
+        "east": {
+          "uv": [
+            5,
+            10,
+            5.5,
+            11
+          ],
+          "texture": "#2"
+        },
+        "south": {
+          "uv": [
+            0,
+            11,
+            2,
+            12
+          ],
+          "texture": "#2"
+        },
+        "west": {
+          "uv": [
+            5,
+            10,
+            5.5,
+            11
+          ],
+          "texture": "#2"
+        },
+        "up": {
+          "uv": [
+            0.5,
+            6,
+            2.5,
+            6.5
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            3.5,
+            6,
+            5.5,
+            6.5
+          ],
+          "texture": "#2"
+        }
+      }
+    },
+    {
+      "name": "inner_ring_south",
+      "from": [
+        6,
+        9,
+        10
+      ],
+      "to": [
+        10,
+        11,
+        11
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            11,
+            2,
+            12
+          ],
+          "texture": "#2"
+        },
+        "east": {
+          "uv": [
+            5,
+            10,
+            5.5,
+            11
+          ],
+          "texture": "#2"
+        },
+        "south": {
+          "uv": [
+            0,
+            10,
+            2,
+            11
+          ],
+          "texture": "#2"
+        },
+        "west": {
+          "uv": [
+            5,
+            10,
+            5.5,
+            11
+          ],
+          "texture": "#2"
+        },
+        "up": {
+          "uv": [
+            0.5,
+            8.5,
+            2.5,
+            9
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            3.5,
+            8.5,
+            5.5,
+            9
+          ],
+          "texture": "#2"
+        }
+      }
+    },
+    {
+      "name": "inner_ring_west",
+      "from": [
+        5,
+        9,
+        6
+      ],
+      "to": [
+        6,
+        11,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            10,
+            5.5,
+            11
+          ],
+          "texture": "#2"
+        },
+        "east": {
+          "uv": [
+            0,
+            11,
+            2,
+            12
+          ],
+          "texture": "#2"
+        },
+        "south": {
+          "uv": [
+            5,
+            10,
+            5.5,
+            11
+          ],
+          "texture": "#2"
+        },
+        "west": {
+          "uv": [
+            0,
+            10,
+            2,
+            11
+          ],
+          "texture": "#2"
+        },
+        "up": {
+          "uv": [
+            0,
+            6.5,
+            0.5,
+            8.5
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            3,
+            6.5,
+            3.5,
+            8.5
+          ],
+          "texture": "#2"
+        }
+      }
+    },
+    {
+      "name": "inner_ring_east",
+      "from": [
+        10,
+        9,
+        6
+      ],
+      "to": [
+        11,
+        11,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            10,
+            5.5,
+            11
+          ],
+          "texture": "#2"
+        },
+        "east": {
+          "uv": [
+            0,
+            10,
+            2,
+            11
+          ],
+          "texture": "#2"
+        },
+        "south": {
+          "uv": [
+            5,
+            10,
+            5.5,
+            11
+          ],
+          "texture": "#2"
+        },
+        "west": {
+          "uv": [
+            0,
+            11,
+            2,
+            12
+          ],
+          "texture": "#2"
+        },
+        "up": {
+          "uv": [
+            2.5,
+            6.5,
+            3,
+            8.5
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            5.5,
+            6.5,
+            6,
+            8.5
+          ],
+          "texture": "#2"
+        }
+      }
+    },
+    {
+      "name": "inner_ring_pin_north",
+      "from": [
+        7,
+        9,
+        3
+      ],
+      "to": [
+        9,
+        11,
+        5
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            9,
+            6,
+            10,
+            7
+          ],
+          "texture": "#2"
+        },
+        "west": {
+          "uv": [
+            9,
+            6,
+            10,
+            7
+          ],
+          "texture": "#2"
+        },
+        "up": {
+          "uv": [
+            8,
+            6,
+            9,
+            7
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            8,
+            7,
+            9,
+            8
+          ],
+          "texture": "#2"
+        }
+      }
+    },
+    {
+      "name": "inner_ring_pin_south",
+      "from": [
+        7,
+        9,
+        11
+      ],
+      "to": [
+        9,
+        11,
+        13
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            9,
+            6,
+            10,
+            7
+          ],
+          "texture": "#2"
+        },
+        "west": {
+          "uv": [
+            9,
+            6,
+            10,
+            7
+          ],
+          "texture": "#2"
+        },
+        "up": {
+          "uv": [
+            8,
+            6,
+            9,
+            7
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            8,
+            7,
+            9,
+            8
+          ],
+          "texture": "#2"
+        }
+      }
+    }
+  ]
+}

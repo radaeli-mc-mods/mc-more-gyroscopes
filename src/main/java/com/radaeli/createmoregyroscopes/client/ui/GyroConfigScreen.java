@@ -80,6 +80,7 @@ public final class GyroConfigScreen extends GyroHudScreen {
 
         GyroHudPanel panel = new GyroHudPanel(WIDTH)
                 .accent(accent)
+                .rotor(disabled || noPower ? 0.0 : payload.rpmScale())
                 .header(tr("block.create_more_gyroscopes." + payload.variantId()), statusText);
 
         if (payload.controlledByShipController()) {

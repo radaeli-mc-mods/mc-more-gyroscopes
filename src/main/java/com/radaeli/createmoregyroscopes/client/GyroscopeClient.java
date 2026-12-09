@@ -28,6 +28,7 @@ public final class GyroscopeClient {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(GyroscopeRegistry.GYROSCOPE_ENTITY.get(), GyroscopeRenderer::new);
+        event.registerBlockEntityRenderer(GyroscopeRegistry.GYRO_CONTROLLER_ENTITY.get(), GyroControllerRenderer::new);
     }
     @SubscribeEvent
     public static void extensions(RegisterClientExtensionsEvent event) {

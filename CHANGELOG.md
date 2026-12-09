@@ -11,6 +11,9 @@
 ### Changed
 
 - R-Ui Lib is now a required dependency on the client.
+- **New screen look** — Gyroscope and Gyro Controller screens now use the mod's own industrial iron theme: a riveted iron frame, a brass rotor in the title that spins with your fleet, brass section titles and bevelled iron buttons.
+- **Gyro Controller look** — The controller is now a master gimbal: two brass rings between iron posts tilt to the attitude you command, and a small rotor spins while the controller is flying a ship.
+- **Inline Gyroscope look** — The spinning part is now a heavy brass flywheel, with a taller rim, counterweights and thicker spokes.
 
 ### Notes
 
