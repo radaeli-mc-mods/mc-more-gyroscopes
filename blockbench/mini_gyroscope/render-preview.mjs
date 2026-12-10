@@ -13,7 +13,7 @@ const rotate = (p, axis, degrees, origin = [.5, .5, .5]) => {
 };
 const transform = (quads, fn) => quads.map(q => ({ ...q, corners: q.corners.map(fn) }));
 const turns = { down: [], up: [['x', 180]], north: [['x', 90]], south: [['x', -90]], east: [['z', 90]], west: [['z', -90]] };
-const offsets = { down: [0, -2, 0], up: [0, 2, 0], north: [0, 0, -2], south: [0, 0, 2], east: [2, 0, 0], west: [-2, 0, 0] };
+const offsets = { down: [0, 0, 0], up: [0, 0, 0], north: [0, 0, 0], south: [0, 0, 0], east: [0, 0, 0], west: [0, 0, 0] };
 const tinted = { width: 1, height: 1, data: new Uint8ClampedArray([86, 0, 1, 255]) };
 const mini = ({ spin = 0, tilt = 0, mount = 'down', connected = false } = {}) => {
   const orient = p => turns[mount].reduce((q, [axis, angle]) => rotate(q, axis, angle), p);
@@ -23,7 +23,7 @@ const mini = ({ spin = 0, tilt = 0, mount = 'down', connected = false } = {}) =>
   const frame = modelQuads({ model: 'mini_gyroscope/base', x: state.x, y: state.y });
   const strips = [...indicators, ...transform(indicators, p => rotate(p, 'y', 90))];
   const rotor = modelQuads({ model: 'mini_gyroscope/rotor' });
-  const shaft = transform(modelQuads({ json: reference('shaft_half'), x: -90 }), p => orient([p[0], p[1]*4/8, p[2]]));
+  const shaft = transform(modelQuads({ json: reference('shaft_half'), x: -90 }), p => orient([p[0], p[1]*6/8, p[2]]));
   return [...frame, ...transform(strips, orient), ...transform(rotor, p => {
     let q = rotate(p, 'y', spin).map((v, i) => v + offset[i]);
     return rotate(q, 'z', tilt, pivot);

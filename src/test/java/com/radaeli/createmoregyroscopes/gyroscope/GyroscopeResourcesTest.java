@@ -54,16 +54,17 @@ class GyroscopeResourcesTest {
         assertTrue(mineable.contains(ctrlId),ctrlId);
     }
     @Test void compactRotorsHaveOnePixelOfClearanceFromEveryFixedPartOnEveryMount() throws Exception {
-        assertGimballedClearance(GyroVariant.MINI, Direction.values());
-        assertGimballedClearance(GyroVariant.SLAB, Direction.DOWN, Direction.UP);
+        // Heavy mini rotor (guide §13): 4 px rim closed by counterweights, 13 cubes like the inline flywheel.
+        assertGimballedClearance(GyroVariant.MINI, 13, Math.sqrt(24), Direction.values());
+        assertGimballedClearance(GyroVariant.SLAB, 10, Math.sqrt(21), Direction.DOWN, Direction.UP);
     }
 
-    private static void assertGimballedClearance(GyroVariant variant, Direction... mounts) throws Exception {
+    private static void assertGimballedClearance(GyroVariant variant, int rotorBudget, double sweep, Direction... mounts) throws Exception {
         // A sphere covers every spin and attitude compensation, including when mounted on a wall.
         String models = "assets/" + NS + "/models/block/" + variant.id + "/";
         var rotor = json(models + "rotor.json").getAsJsonArray("elements");
         var frame = json(models + "base.json").getAsJsonArray("elements");
-        assertTrue(rotor.size() <= 10, "Rotor cube budget: " + variant);
+        assertTrue(rotor.size() <= rotorBudget, "Rotor cube budget: " + variant);
         assertTrue(frame.size() <= 20, "Fixed cube budget: " + variant);
         double radius=0;
         for(var element:rotor) {
@@ -75,7 +76,7 @@ class GyroscopeResourcesTest {
             }
             radius=Math.max(radius,Math.sqrt(squared));
         }
-        assertEquals(Math.sqrt(21), radius, 1e-6, "Radius around the exported centre: " + variant);
+        assertEquals(sweep, radius, 1e-6, "Radius around the exported centre: " + variant);
         for(var mount:mounts) {
             var pivot=GyroscopePose.compensationPivot(variant,mount).mul(16);
             var turn=GyroscopePose.mount(mount,new org.joml.Quaternionf());

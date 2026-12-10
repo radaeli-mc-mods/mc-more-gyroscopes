@@ -25,7 +25,7 @@ compartilhado da seção 3.
 | Variante | Linha | Ideia | Status |
 | --- | --- | --- | --- |
 | Gyroscope (normal) | **C — treliça aberta** | Gaiola de vigas (quadro na base com cruz de travessas, 4 colunas, quadro no topo) em volta de um rotor de latão com raios. O shaft do Create sobe exposto do colar até o cubo do rotor. | Feito |
-| Mini | **A revisada — rotor aberto compacto** | Rotor exposto sobre um pé de mancal estreito com indicador de redstone. Sem armação externa, montantes ou pinos; shaft encurtado. | Feito |
+| Mini | **A revisada — rotor aberto compacto** | Rotor pesado de latão exposto sobre um pé de mancal estreito com indicador de redstone. Sem armação externa, montantes ou pinos; shaft encurtado. Rotor pesado desde 2026-12-10. | Feito |
 | Slab | **B — carcaça blindada** | Caixa de industrial iron com rebites nos cantos e o rotor num poço aberto em cima. Janelas de inspeção mostram o shaft subindo até o rotor. | Feito |
 | Inline | **A — carretel aberto** | Duas placas de mancal de ferro, ligadas por duas longarinas inferiores, enquadram um rotor de latão aberto. O shaft real atravessa o conjunto e aparece nas duas pontas. Escolhida em 2026-11-29. | Feito |
 | Gyro Controller | **A — swashplate** | Carcaça quase cheia de industrial iron rebitada, com venezianas nas laterais e um poço raso no topo entre a borda de 2 px e quatro pinos de canto até y 16. No poço, um prato de comando de latão (como o swashplate de um rotor de helicóptero) sobre um mastro de ferro e quatro bielas de latão que sobem de fendas no piso até a borda do prato. O prato inclina até o ângulo alvo, as bielas acompanham e o prato gira devagar enquanto o controller governa a nave. Lê como unidade de comando e coordenação, não como mais um gyro. Escolhida em 2026-12-09, no lugar do gimbal mestre, que lia como outro gyro, e do console de instrumento, que lia como computador. | Feito |
@@ -46,6 +46,10 @@ com prós, contras e como resolve os princípios 2 e 3, e deixe o usuário escol
   o interior escuro e um anel de latão na face de montagem, visível por baixo.
 - **Rotor de latão:** aro chanfrado (cantos em degrau de 2 px, para parecer octogonal girando), raios e um cubo de
   ferro. Tem uma **marca de balanceamento** escura num só lado, para o giro ser legível de cima e de lado.
+- **Massa do rotor** (review de design de 2026-12-10): o rotor tem que pesar mais que a estrutura que o segura.
+  Feche o octógono com **contrapesos** de latão nos degraus do chanfro, para o aro não ler como quatro peças soltas.
+  Use **raios de 2 px de altura** e um **cubo de ferro com buchas de latão** (topo e base pintados). Dê ao aro a
+  maior altura que a folga do rotor permitir; a regra de folga sempre vence. O inline e o mini já seguem isso.
 - **Faixa de redstone:** a entrada X/Z. Fica sobre uma ranhura escura pintada na peça da base.
 
 ## 4. Materiais e paleta
@@ -77,7 +81,8 @@ Ficam fora da paleta: cores saturadas, prata fria como material dominante e text
   `cullface`, que o exportador adiciona com `cull: true`.
 - **Faces compostas:** a pintura é feita por face da montagem inteira (topo da base, face do shaft, laterais da
   moldura, aro do rotor), e cada cubo usa o pedaço que cobre. Assim vigas, colares e aros leem como peças contínuas.
-- **Orçamento:** cerca de 20 cubos para a parte fixa e 10 para o rotor, no máximo. O normal tem 20 + 9.
+- **Orçamento:** cerca de 20 cubos para a parte fixa e 10 para o rotor, no máximo. O normal tem 20 + 9. Um rotor
+  com massa (aro, 4 contrapesos, 4 raios e cubo) pode ter **13 cubos**, como o inline e o mini.
 - **Folga do rotor:** o rotor fica em cardan, ou seja, se mantém nivelado enquanto a nave inclina. Calcule o raio de
   varredura (o canto mais distante do eixo) e mantenha **pelo menos 1 px** até as estruturas fixas. No normal, a
   varredura é de ≈ 7,2 px e os cantos internos das colunas ficam a 8,5 px do eixo. O rotor gira em torno do próprio
@@ -92,14 +97,15 @@ Ficam fora da paleta: cores saturadas, prata fria como material dominante e text
   4×4 em x 6..10, z 6..10) da face de montagem até o centro do bloco, inclusive no item
   (`GyroscopePose.visibleShafts`). Não modele um eixo falso: deixe esse shaft à vista e leve o cubo do rotor até
   ele (no normal, o cubo começa em y 8). **Exceção aprovada para o mini e o slab:** o mesmo meio-shaft é encurtado em
-  runtime somente no comprimento, para 4 px, mantendo a seção 4×4 e a ponta externa na face de montagem.
+  runtime somente no comprimento (4 px no slab, 6 px no mini), mantendo a seção 4×4 e a ponta externa na face de
+  montagem.
   A transformação é compartilhada entre item, renderer vanilla e malha Flywheel; nenhum asset do Create é copiado.
 - **Nunca cubra o shaft com geometria coplanar.** Furos e colares têm 1 px de folga para o shaft girar sem cortar
   e sem z-fighting.
 - **A face de montagem mostra o encaixe**: um anel de latão em volta do furo, visível quando se olha a junção por
   baixo ou de lado.
-- No mini e no slab, o encaixe tem furo 5..11 e o meio-shaft vai até o cubo em y 4. No mini fica exposto
-  acima do pé de mancal. No slab fica visível pelas janelas de inspeção e pelo encaixe na face de montagem.
+- No mini e no slab, o encaixe tem furo 5..11. No slab o meio-shaft vai até o cubo em y 4; no mini, até o cubo em
+  y 6, exposto por 4 px acima do pé de mancal. No slab fica visível pelas janelas de inspeção e pelo encaixe na face de montagem.
 
 ## 7. Pintura
 
@@ -176,28 +182,29 @@ A fonte é `blockbench/gyroscope/gyroscope.bbmodel`. Os detalhes do fluxo estão
 ## 13. Ficha do mini gyroscope
 
 Fonte: `blockbench/mini_gyroscope/mini_gyroscope.bbmodel`; fluxo em `blockbench/mini_gyroscope/README.md`.
-Revisão compacta escolhida pelo usuário em 2026-11-28 e baixada em 2026-11-29: **8×8×8 px no chão**, com base de 8×2×8 px,
-shaft de 4 px e rotor aberto. Esta linha substitui o cardan externo de oficina, removendo montantes, anel externo
-e pinos. O pé e o shaft seguem as medidas compactas das seções 3 e 6.
+Revisão compacta escolhida pelo usuário em 2026-11-28, sem armação externa, montantes, anel externo nem pinos.
+No review de design de 2026-12-10 o usuário escolheu o **rotor alto**: o mini recebeu a massa do rotor do inline
+(seção 3) e passou a ocupar **8×10×8 px no chão**, com pé de 8×2×8 px, shaft de 6 px e rotor centrado no bloco.
 
 | Peça | Cubos | Medidas (mount DOWN) |
 | --- | --- | --- |
-| Base/mancal integrado | 12 | x/z 4..12, bordas y 0..1 e cantos y 0..2, furo 5..11, topo e encaixe de latão, corpo de ferro |
-| Aro | 4 | Externo 4..12, chanfro de 2 px, largura 1 px, y 5..7 |
-| Raios | 4 | 2 px de largura, 1 px de altura/comprimento, y 5..6 |
-| Cubo | 1 | Ferro, x/z 6..10, y 4..8, centro do rotor (8, 6, 8) |
+| Pé de mancal | 8 | Anel de 1 px em x/z 4..12 em volta do furo 5..11, **y 0..2 em todo o perímetro**. Topo de latão (bucha) preso por cantos de ferro rebitados; laterais com lábio aceso e ranhura escura da faixa; anel de latão na face de montagem |
+| Aro | 4 | Externo 4..12, chanfro de 2 px, largura de 1 px, **4 px de altura** (y 6..10), marca de balanceamento no lado norte |
+| Contrapesos | 4 | Colunas de latão 1×4×1 px nos degraus do chanfro (x/z 5..6 e 10..11), fechando o octógono |
+| Raios | 4 | 2 px de largura, 1 px de comprimento e 2 px de altura, y 7..9 |
+| Cubo | 1 | Ferro, x/z 6..10, y 6..10, com buchas de latão no topo e na base; centro do rotor (8, 8, 8) |
 
-A varredura esférica do rotor continua √21 ≈ 4,583 px. O ponto mais próximo da base fica a √34 ≈ 5,831 px
-do centro: folga mínima de **1,248 px**, inclusive na compensação de inclinação. As bordas são rebaixadas em 1 px
-e os quatro cantos preservam a altura de 2 px para manter essa folga com o rotor mais baixo. O exportador usa
-`ROTOR_DROP = -2` para subir o rotor 2 px; `GyroscopePose.MINI_ROTOR_LIFT = -2/16` o devolve em direção ao mount.
+A varredura esférica do rotor é √24 ≈ 4,899 px. O ponto fixo mais próximo é a aresta interna do topo do pé, a
+√45 ≈ 6,708 px do centro: folga de **1,809 px**, inclusive na compensação de inclinação e nas paredes. O rotor fica
+no centro do bloco em todos os mounts: o exportador usa `ROTOR_DROP = 0` e `GyroscopePose.rotorOffset` é zero
+para o mini, como no inline. Com o pé de 2 px em volta de todo o anel, o rotor não cabe mais em 8 px de altura:
+centrado em y 7 a folga cairia para 0,93 px, por isso o rotor subiu para y 8.
 
-As formas de seleção/colisão cobrem base e rotor em repouso: 8×8×8 px no chão/teto. Na parede o rotor continua
-vertical, portanto a profundidade da envoltória no eixo de montagem é 10 px, com seção transversal 8×8 px.
-A rotação pode ultrapassar a envoltória de repouso; o mecanismo permanece dentro da célula de bloco.
+As formas de seleção/colisão cobrem pé e rotor em repouso: **8×10×8 px** no chão/teto. Na parede o rotor continua
+vertical, então a envoltória mede 12 px no eixo de montagem, com seção de 8×8 px. A rotação pode ultrapassar a
+envoltória de repouso; o mecanismo permanece dentro da célula de bloco.
 
-Os indicadores X/Z permanecem nos quatro lados da base, x 5..11, y 0..1. A base recuada não precisa encostar
-visualmente no pó de redstone adjacente nesta revisão; isso não muda a leitura de sinal nem cria uma saída nova.
+Os indicadores X/Z continuam nos quatro lados do pé, x 5..11, y 0..1, sobre a ranhura pintada abaixo do lábio.
 
 ## 14. Ficha do inline gyroscope
 

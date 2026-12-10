@@ -2,9 +2,9 @@
 import { writeFileSync } from 'node:fs';
 import { exportBlockModel, NS } from '../_tools/bbtools.mjs';
 
-// Must match GyroscopePose.MINI_ROTOR_LIFT: saved centre y 6, runtime partial centre y 8.
-// Negative drop lifts the compact source by 2 px; the runtime offset lowers it again.
-export const ROTOR_DROP = -2;
+// Must match GyroscopePose.rotorOffset(MINI): the source rotor is already centred at (8,8,8), so the
+// exported partial needs no drop and the runtime adds no offset.
+export const ROTOR_DROP = 0;
 const root = new URL('./', import.meta.url);
 const projectUrl = new URL('mini_gyroscope.bbmodel', root);
 const assetsUrl = new URL(`../../src/main/resources/assets/${NS}/`, root);

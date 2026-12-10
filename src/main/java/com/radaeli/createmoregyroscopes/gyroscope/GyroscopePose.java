@@ -15,15 +15,16 @@ public final class GyroscopePose {
      */
     private static final float STANDARD_ROTOR_LIFT = 2 / 16F;
     private static final float STANDARD_ROTOR_LIFT_INVERTED = -3 / 16F;
-    /** Slab and mini source centre y 6, exported centre y 8. Matches ROTOR_DROP in both exporters. */
-    private static final float COMPACT_ROTOR_OFFSET = 2 / 16F;
+    /** Slab source centre y 6, exported centre y 8. Matches ROTOR_DROP in its exporter. */
+    private static final float SLAB_ROTOR_OFFSET = 2 / 16F;
 
     /** Rotor model translation from the block origin. */
     public static Vector3f rotorOffset(GyroVariant variant, Direction mount) {
         return switch (variant) {
             case STANDARD -> new Vector3f(0, mount == Direction.UP ? STANDARD_ROTOR_LIFT_INVERTED : STANDARD_ROTOR_LIFT, 0);
-            case SLAB, MINI -> mount.step().mul(COMPACT_ROTOR_OFFSET);
-            case INLINE -> new Vector3f();
+            case SLAB -> mount.step().mul(SLAB_ROTOR_OFFSET);
+            // The heavy mini rotor is centred in the block (guide §13): ROTOR_DROP = 0.
+            case MINI, INLINE -> new Vector3f();
         };
     }
 
@@ -52,10 +53,11 @@ public final class GyroscopePose {
         return dest.rotationTo(new Vector3f(0, 0, 1), target).rotateZ(sign * shaftRadians);
     }
 
-    /** Create's half shaft, shortened only along its length for the compact rotors. */
+    /** Create's half shaft, shortened only along its length: to the slab's hub at 4 px, the mini's at 6 px. */
     public static float shaftScale(GyroVariant variant) {
         return switch (variant) {
-            case SLAB, MINI -> 4 / 8F;
+            case SLAB -> 4 / 8F;
+            case MINI -> 6 / 8F;
             case STANDARD, INLINE -> 1;
         };
     }

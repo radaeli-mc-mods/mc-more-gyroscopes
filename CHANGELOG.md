@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **Mini Gyroscope look** — A heavier brass rotor: a taller rim closed by counterweights, thicker spokes and a hub with brass bushings, on a sturdier bearing foot. The block is now 10 px tall instead of 8.
+
 ## [0.3.0-beta.1] - 2026-12-10
 
 ### Added

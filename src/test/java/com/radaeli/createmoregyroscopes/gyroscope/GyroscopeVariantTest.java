@@ -131,7 +131,7 @@ class GyroscopeVariantTest {
             var mount = clicked.getOpposite();
             assertEquals(mount, state.getValue(MiniGyroscopeBlock.FACING));
             var box = bounds(state);
-            int depth = mount.getAxis() == Direction.Axis.Y ? 8 : 10;
+            int depth = mount.getAxis() == Direction.Axis.Y ? 10 : 12;
             assertEquals(8 * depth * 8 / 4096.0, box.getXsize() * box.getYsize() * box.getZsize(), 1e-9);
             assertEquals(depth / 16.0, box.max(mount.getAxis()) - box.min(mount.getAxis()), 1e-9);
             // The box touches the support face and is centered on the other two axes.
@@ -202,9 +202,11 @@ class GyroscopeVariantTest {
     }
     @Test void variantRotorsUseTheirExportOffsetAndTurnAboutTheirOwnCenter() {
         for (var variant : List.of(GyroVariant.MINI, GyroVariant.SLAB)) {
+            // The slab rotor sits 2 px towards its mount; the heavy mini rotor is centred in the block.
+            float toMount = variant == GyroVariant.SLAB ? 2 / 16f : 0;
             for (var mount : Direction.values()) {
                 var offset = GyroscopePose.rotorOffset(variant, mount);
-                assertTrue(offset.distance(mount.step().mul(2 / 16f)) < 1e-6);
+                assertTrue(offset.distance(mount.step().mul(toMount)) < 1e-6);
                 assertTrue(GyroscopePose.compensationPivot(variant, mount).distance(offset.add(.5f, .5f, .5f)) < 1e-6);
                 assertArrayEquals(new Direction[]{mount}, GyroscopePose.visibleShafts(variant, mount));
             }
@@ -218,7 +220,7 @@ class GyroscopeVariantTest {
 
     @Test void shortenedShaftsKeepTheirMountingEndAndWidthOnEveryFace() {
         for (var variant : GyroVariant.values()) for (var side : Direction.values()) {
-            float length = variant == GyroVariant.MINI || variant == GyroVariant.SLAB ? 4 / 16f : .5f;
+            float length = switch (variant) { case SLAB -> 4 / 16f; case MINI -> 6 / 16f; default -> .5f; };
             for (float angle : new float[]{0, .7f}) {
                 var transform = GyroscopePose.shaftTransform(variant, side, angle, new org.joml.Matrix4f());
                 var outer = transform.transformPosition(new Vector3f(0, 0, .5f));
