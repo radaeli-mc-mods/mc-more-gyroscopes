@@ -306,5 +306,13 @@ Instruments, com identidade própria em **ferro industrial**, escolhida em 2026-
   quando a tela rola.
 - **Cores com função:** verde (`#8CC084`) quando a frota segura, latão claro para atenção, redstone (`#E5534B`) para
   falha. Nada de ícones decorativos nem texto de ajuda permanente: dica só em tooltip.
+- **Redstone Links (página própria):** a lista de canais não aparece na tela principal. Ali só há uma seção curta
+  com o resumo (`n de 12` links ligados) e uma tecla de ferro que abre a página; a página tem a tecla `‹ Voltar`.
+  Cada canal é uma linha de radio da R-Ui Lib (nome à esquerda, `passo / potência, n ligado(s)` à direita) e abre
+  como sanfona, um por vez. O canal aberto mostra duas linhas de **slots `ItemSlot` da R-Ui Lib** (20 px, par de
+  frequências à direita, potência recebida em latão antes dos slots, apagada em zero), o stepper do passo e as
+  linhas `Variação`, `Alcance` e `Saída agora`. O slot escolhido acende como alvo e abre o seletor com o
+  `InventoryGrid` do jogador, com as teclas `Esvaziar Slot` e `Cancelar`. Valores só em ferro e latão: nada de
+  vermelho fora da faixa de redstone dos blocos.
 - **Rolagem:** painel mais alto que a tela rola pela roda, pelas setas/PgUp/PgDn ou pela barra de 2 px com polegar de
   latão.

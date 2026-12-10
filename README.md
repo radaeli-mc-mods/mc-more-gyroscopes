@@ -15,6 +15,7 @@ Place one **Gyro Controller** on a ship to steer all its gyroscopes at once. Rig
 - **Target tilt:** hold a chosen X and Z angle instead of staying level.
 - **Yaw:** Free, Damp, or Hold heading.
 - **Response:** Gentle, Balanced or Firm presets, or tune omega and damping in Advanced mode. Both are capped by the server config. A strength limit caps how much gyroscope power it uses.
+- **Redstone Links:** open the **Redstone Links** page of the screen to drive its settings from Create Redstone Links. Each analog channel (target X and Z, X and Z stiffness, target heading, authority limit) has an **increase** and a **decrease** link, each a pair of frequency items, and its own **step**: the change per point of redstone power. The value becomes the stored setting plus (increase power − decrease power) × step, and a preview shows the swing and the values the step can reach (step 2° gives ±30°).
 - **One per ship:** extra controllers show as inactive in goggles.
 
 With a controller on the ship, its stiffness overrides the individual gyroscopes. Without one, gyroscopes behave as before. Right-click a gyroscope with an empty hand to switch it on or off and set its X and Z stiffness; neighbouring redstone still applies and wins when stronger.

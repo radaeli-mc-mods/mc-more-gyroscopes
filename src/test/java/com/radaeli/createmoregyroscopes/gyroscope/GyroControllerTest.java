@@ -132,6 +132,63 @@ class GyroControllerTest {
     }
 
     @Test
+    void redstoneLinkSignalsMoveTheTargetAttitudeTheFleetChases() {
+        // Reference: the same ship told directly to tilt to +14 degrees.
+        var direct = realController(BlockPos.ZERO);
+        direct.setTarget(14.0, 0.0);
+        ShipRig reference = new ShipRig(new Matrix3d().scaling(5000), List.of(direct), new Spec(1.0, 0, 0));
+        reference.tick(0.0, 0.0125);
+
+        // Linked: stored target 0, increase power 7 at 2 degrees per power = +14 degrees.
+        GyroscopeController.onServerStarting(null);
+        var linked = realController(BlockPos.ZERO);
+        linked.links().setStep(GyroLinkChannel.TARGET_X, 2.0);
+        linked.links().channel(GyroLinkChannel.TARGET_X).setSignal(GyroLinkConfig.Direction.INCREASE, 7);
+        ShipRig up = new ShipRig(new Matrix3d().scaling(5000), List.of(linked), new Spec(1.0, 0, 0));
+        up.tick(0.0, 0.0125);
+        assertTrue(up.impulses.getFirst().x > 0.01);
+        assertEquals(reference.impulses.getFirst().x, up.impulses.getFirst().x, 1e-9);
+        assertEquals(0.0, linked.settings().targetAngleXDeg(), 1e-12, "the stored target is untouched");
+
+        // The decrease link pulls the other way and cancels an equal increase.
+        GyroscopeController.onServerStarting(null);
+        var down = realController(BlockPos.ZERO);
+        down.links().channel(GyroLinkChannel.TARGET_X).setSignal(GyroLinkConfig.Direction.DECREASE, 5);
+        ShipRig downRig = new ShipRig(new Matrix3d().scaling(5000), List.of(down), new Spec(1.0, 0, 0));
+        downRig.tick(0.0, 0.0125);
+        assertTrue(downRig.impulses.getFirst().x < -0.01);
+
+        GyroscopeController.onServerStarting(null);
+        var cancelled = realController(BlockPos.ZERO);
+        cancelled.links().channel(GyroLinkChannel.TARGET_X).setSignal(GyroLinkConfig.Direction.INCREASE, 5);
+        cancelled.links().channel(GyroLinkChannel.TARGET_X).setSignal(GyroLinkConfig.Direction.DECREASE, 5);
+        ShipRig flat = new ShipRig(new Matrix3d().scaling(5000), List.of(cancelled), new Spec(1.0, 0, 0));
+        flat.tick(0.0, 0.0125);
+        assertEquals(0.0, flat.impulses.getFirst().length(), 1e-10);
+    }
+
+    @Test
+    void redstoneLinkSignalsDriveStiffnessAndAuthorityOfTheFleet() {
+        // Stiffness 0 on X leaves X alone; a link pushing it up to 100 brings the X restoring torque back.
+        var ctrl = realController(BlockPos.ZERO);
+        ctrl.setStiffnessPercent(0, 100);
+        ShipRig off = new ShipRig(new Matrix3d().scaling(5000), List.of(ctrl), new Spec(1.0, 0, 0));
+        off.pose.orientation().set(Math.sin(0.2), 0, 0, Math.cos(0.2));
+        off.tick(0.0, 0.0125);
+        assertEquals(0.0, off.impulses.getFirst().x, 1e-12);
+
+        GyroscopeController.onServerStarting(null);
+        var linked = realController(BlockPos.ZERO);
+        linked.setStiffnessPercent(0, 100);
+        linked.links().setStep(GyroLinkChannel.STIFFNESS_X, 7.0);
+        linked.links().channel(GyroLinkChannel.STIFFNESS_X).setSignal(GyroLinkConfig.Direction.INCREASE, 15);
+        ShipRig on = new ShipRig(new Matrix3d().scaling(5000), List.of(linked), new Spec(1.0, 0, 0));
+        on.pose.orientation().set(Math.sin(0.2), 0, 0, Math.cos(0.2));
+        on.tick(0.0, 0.0125);
+        assertTrue(on.impulses.getFirst().x < -0.01, "linked stiffness restores the X tilt");
+    }
+
+    @Test
     void invertedShipAtExact180DegBreaksSingularityWithFiniteTorque() {
         ShipRig levelTarget = new ShipRig(new Matrix3d().scaling(5000), List.of(), new Spec(1.0, 0, 0));
         levelTarget.pose.orientation().identity().rotateX(Math.PI);

@@ -45,6 +45,8 @@ final class SmokeWorld {
     private record Placed(String name, BlockPos pos, BlockState state, BlockPos downstream) {}
     private static final List<Placed> ROW = new ArrayList<>();
     private static ServerSubLevel powered, control;
+    private static com.simibubi.create.content.redstone.link.IRedstoneLinkable linkTransmitter;
+    private static net.minecraft.core.BlockPos linkControllerPos;
     private static int ticks;
 
     static void create(Minecraft mc) {
@@ -169,6 +171,15 @@ final class SmokeWorld {
                 player.teleportTo(level, worldPos.x, worldPos.y + 1.0, worldPos.z, 0, 0);
                 ClientSmokeCheck.require(GyroscopeNetwork.canReach(player, subCtrl),
                         "nearby player can reach sublevel gyro controller");
+                subCtrl.setLinkFrequency(com.radaeli.createmoregyroscopes.gyroscope.GyroLinkChannel.TARGET_X, 0,
+                        new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.REDSTONE_TORCH));
+                subCtrl.setLinkFrequency(com.radaeli.createmoregyroscopes.gyroscope.GyroLinkChannel.TARGET_X, 1,
+                        new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEVER));
+                subCtrl.setLinkFrequency(com.radaeli.createmoregyroscopes.gyroscope.GyroLinkChannel.TARGET_X, 2,
+                        new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.REPEATER));
+                subCtrl.setLinkStep(com.radaeli.createmoregyroscopes.gyroscope.GyroLinkChannel.TARGET_X, 2.0);
+                subCtrl.setLinkFrequency(com.radaeli.createmoregyroscopes.gyroscope.GyroLinkChannel.STIFFNESS_Z, 0,
+                        new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COMPASS));
                 GyroscopeScreens.setControllerAdvanced(false);
                 GyroscopeNetwork.openController(player, subCtrl.getBlockPos(), subCtrl);
                 ClientSmokeCheck.checks.add("gyro controller workshop: swashplate placement, sublevel reach check and open screen");
@@ -179,6 +190,81 @@ final class SmokeWorld {
         shot(mc, 1118, "gyro-controller-ui-advanced.png");
         if (ticks == 1120) {
             GyroscopeScreens.setControllerAdvanced(false);
+            ClientSmokeCheck.require(GyroscopeScreens.showControllerLinks("target_x", -1),
+                    "controller links page opens on the open controller screen");
+        }
+        if (ticks == 1121) {
+            // A real Create Redstone Link transmitter on the frequencies of the wired Target X increase link.
+            run(server, level -> {
+                var subCtrl = GyroscopeController.findActiveController(powered);
+                var pos = subCtrl.getBlockPos();
+                var torch = com.simibubi.create.content.redstone.link.RedstoneLinkNetworkHandler.Frequency.of(
+                        new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.REDSTONE_TORCH));
+                var lever = com.simibubi.create.content.redstone.link.RedstoneLinkNetworkHandler.Frequency.of(
+                        new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEVER));
+                var key = net.createmod.catnip.data.Couple.create(torch, lever);
+                linkTransmitter = new com.simibubi.create.content.redstone.link.IRedstoneLinkable() {
+                    @Override public int getTransmittedStrength() { return 5; }
+                    @Override public void setReceivedStrength(int power) { }
+                    @Override public boolean isListening() { return false; }
+                    @Override public boolean isAlive() { return true; }
+                    @Override public net.createmod.catnip.data.Couple<
+                            com.simibubi.create.content.redstone.link.RedstoneLinkNetworkHandler.Frequency> getNetworkKey() { return key; }
+                    @Override public net.minecraft.core.BlockPos getLocation() { return pos; }
+                };
+                com.simibubi.create.Create.REDSTONE_LINK_NETWORK_HANDLER.addToNetwork(level, linkTransmitter);
+            });
+        }
+        if (ticks == 1124) {
+            // Target X is stored at 0 with step 2, so five power on the increase link applies 10 degrees,
+            // and the client's copy of the block entity (what the swashplate renders) must follow.
+            run(server, level -> {
+                var subCtrl = GyroscopeController.findActiveController(powered);
+                double applied = subCtrl.effectiveSettings().targetAngleXDeg();
+                ClientSmokeCheck.require(Math.abs(applied - 10.0) < 1e-6,
+                        "a real Redstone Link transmitter steers the controller's applied target X (got " + applied + ")");
+                ClientSmokeCheck.require(subCtrl.settings().targetAngleXDeg() == 0.0,
+                        "the stored target X is left alone by the link");
+                linkControllerPos = subCtrl.getBlockPos();
+            });
+        }
+        if (ticks == 1125) {
+            var clientCtrl = (GyroControllerBlockEntity) mc.level.getBlockEntity(linkControllerPos);
+            ClientSmokeCheck.require(clientCtrl != null && Math.abs(clientCtrl.appliedTargetXDeg() - 10.0) < 1e-6,
+                    "the client's controller (swashplate) follows the link: applied target X "
+                            + (clientCtrl == null ? "missing" : clientCtrl.appliedTargetXDeg()));
+        }
+        if (ticks == 1127) {
+            run(server, level -> com.simibubi.create.Create.REDSTONE_LINK_NETWORK_HANDLER
+                    .removeFromNetwork(level, linkTransmitter));
+        }
+        if (ticks == 1130) {
+            var clientCtrl = (GyroControllerBlockEntity) mc.level.getBlockEntity(linkControllerPos);
+            ClientSmokeCheck.require(clientCtrl != null && clientCtrl.appliedTargetXDeg() == 0.0,
+                    "the client's applied target X returns to the stored one when the link goes quiet");
+        }
+        shot(mc, 1126, "gyro-controller-ui-links.png");
+        if (ticks == 1127) {
+            run(server, level -> level.getServer().getPlayerList().getPlayers().getFirst().getInventory()
+                    .setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENDER_PEARL)));
+        }
+        if (ticks == 1128) GyroscopeScreens.showControllerLinks("target_x", 1);
+        shot(mc, 1131, "gyro-controller-ui-links-picker.png");
+        if (ticks == 1132) {
+            // A real click on hotbar slot 1 of the picker grid: press and release over the same slot.
+            ClientSmokeCheck.require(GyroscopeScreens.clickControllerPickerHotbarSlot(),
+                    "picker grid consumes a click on a slot");
+        }
+        if (ticks == 1134) {
+            run(server, level -> {
+                var subCtrl = GyroscopeController.findActiveController(powered);
+                var picked = subCtrl.links().channel(com.radaeli.createmoregyroscopes.gyroscope.GyroLinkChannel.TARGET_X)
+                        .frequency(1);
+                ClientSmokeCheck.require(picked.is(net.minecraft.world.item.Items.ENDER_PEARL),
+                        "clicking a picker slot stores that item as the link frequency (got " + picked + ")");
+            });
+        }
+        if (ticks == 1136) {
             mc.setScreen(null);
             ClientSmokeCheck.finish(mc);
         }

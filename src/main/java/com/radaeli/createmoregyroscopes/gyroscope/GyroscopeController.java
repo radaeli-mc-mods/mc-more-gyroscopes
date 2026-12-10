@@ -74,7 +74,7 @@ public final class GyroscopeController {
          this.lastTickedPartial = partialPhysicsTick;
          List<GyroControllerBlockEntity> controllers = collectControllers(subLevel);
          GyroControllerBlockEntity activeController = selectActiveController(controllers);
-         GyroProfile profile = activeController != null ? activeController.settings() : null;
+         GyroProfile profile = activeController != null ? activeController.effectiveSettings() : null;
 
          GyroscopeController.FleetState fleet = computeFleetState(subLevel, profile);
          MassData mass = subLevel.getMassTracker();

@@ -1,6 +1,7 @@
 package com.radaeli.createmoregyroscopes.client.ui;
 
 import com.radaeli.createmoregyroscopes.api.YawMode;
+import com.radaeli.createmoregyroscopes.gyroscope.GyroLinkChannel;
 import com.radaeli.createmoregyroscopes.gyroscope.GyroProfile;
 import com.radaeli.createmoregyroscopes.network.GyroControllerActionPayload;
 import com.radaeli.createmoregyroscopes.network.GyroControllerScreenPayload;
@@ -22,6 +23,8 @@ public final class GyroControllerScreen extends GyroHudScreen {
     private static final String KEY = "gui.create_more_gyroscopes.controller.";
     private static final int WIDTH = 256;
     private static final int REFRESH_TICKS = 10;
+    /** The links page shows live signal strengths, so it asks for fresh values more often. */
+    private static final int LINK_REFRESH_TICKS = 4;
 
     enum Tab { ATTITUDE, TUNING }
 
@@ -30,6 +33,8 @@ public final class GyroControllerScreen extends GyroHudScreen {
     private final Consumer<GyroControllerActionPayload> sender;
     private GyroControllerScreenPayload payload;
     private Tab tab = Tab.ATTITUDE;
+    private final GyroLinkPage linkPage = new GyroLinkPage();
+    private boolean linksOpen = false;
     private int ticks;
 
     public GyroControllerScreen(GyroControllerScreenPayload payload) {
@@ -50,6 +55,13 @@ public final class GyroControllerScreen extends GyroHudScreen {
         advancedMode = advanced;
     }
 
+    /** Jumps to the Redstone Links page with one channel opened (used by the client smoke test). */
+    void showLinks(GyroLinkChannel channel, int pickSlot) {
+        linksOpen = true;
+        linkPage.open(channel, pickSlot);
+        resetScroll();
+    }
+
     boolean isFor(BlockPos pos) {
         return payload.position().equals(pos);
     }
@@ -60,7 +72,7 @@ public final class GyroControllerScreen extends GyroHudScreen {
 
     @Override
     public void tick() {
-        if (++ticks % REFRESH_TICKS == 0) {
+        if (++ticks % (linksOpen ? LINK_REFRESH_TICKS : REFRESH_TICKS) == 0) {
             send("refresh", 0, 0.0, "");
         }
     }
@@ -89,6 +101,14 @@ public final class GyroControllerScreen extends GyroHudScreen {
             panel.highlight(tr(KEY + "duplicate_warning"), palette.error());
         }
 
+        if (linksOpen) {
+            linkPage.build(panel, payload, Screen.hasShiftDown(), this::send, () -> {
+                linksOpen = false;
+                resetScroll();
+            });
+            return panel;
+        }
+
         panel.buttons(
                 List.of(tr(KEY + "mode.simple"), tr(KEY + "mode.advanced")),
                 List.of(() -> { advancedMode = false; resetScroll(); },
@@ -110,6 +130,10 @@ public final class GyroControllerScreen extends GyroHudScreen {
                 case TUNING -> buildTuning(panel);
             }
         }
+        GyroLinkPage.entry(panel, payload, () -> {
+            linksOpen = true;
+            resetScroll();
+        });
         return panel;
     }
 
@@ -137,7 +161,7 @@ public final class GyroControllerScreen extends GyroHudScreen {
         }
 
         int strengthStep = Screen.hasShiftDown() ? 25 : 10;
-        panel.stepper(tr(KEY + "simple.strength"), payload.authorityLimitPercent() + "%",
+        panel.stepper(tr(KEY + "simple.strength"), GyroLinkPage.shownValue(payload, GyroLinkChannel.AUTHORITY, payload.authorityLimitPercent() + "%"),
                         () -> send("authority_limit", Math.max(0, payload.authorityLimitPercent() - strengthStep), 0, ""),
                         () -> send("authority_limit", Math.min(100, payload.authorityLimitPercent() + strengthStep), 0, ""))
                 .tooltip(tr(KEY + "simple.strength_tip"));
@@ -153,7 +177,7 @@ public final class GyroControllerScreen extends GyroHudScreen {
 
         if (currentYaw == YawMode.HOLD) {
             double headingStep = Screen.hasShiftDown() ? 15.0 : 5.0;
-            panel.stepper(tr(KEY + "target_heading"), formatHeading(payload.targetHeadingDeg()),
+            panel.stepper(tr(KEY + "target_heading"), GyroLinkPage.shownValue(payload, GyroLinkChannel.HEADING, formatHeading(payload.targetHeadingDeg())),
                     () -> send("target_heading", 0, GyroProfile.wrapHeadingDeg(payload.targetHeadingDeg() - headingStep), ""),
                     () -> send("target_heading", 0, GyroProfile.wrapHeadingDeg(payload.targetHeadingDeg() + headingStep), ""));
             panel.buttons(List.of(tr(KEY + "capture_heading")),
@@ -164,19 +188,19 @@ public final class GyroControllerScreen extends GyroHudScreen {
     private void buildAttitude(GyroHudPanel panel) {
         int stiffStep = Screen.hasShiftDown() ? 15 : 5;
         panel.section(tr(KEY + "section.stiffness"), tr(KEY + "info.stiffness"));
-        panel.stepper(tr(KEY + "stiffness_x"), payload.stiffnessX() + "%",
+        panel.stepper(tr(KEY + "stiffness_x"), GyroLinkPage.shownValue(payload, GyroLinkChannel.STIFFNESS_X, payload.stiffnessX() + "%"),
                 () -> send("stiffness_x", Math.max(0, payload.stiffnessX() - stiffStep), 0, ""),
                 () -> send("stiffness_x", Math.min(100, payload.stiffnessX() + stiffStep), 0, ""));
-        panel.stepper(tr(KEY + "stiffness_z"), payload.stiffnessZ() + "%",
+        panel.stepper(tr(KEY + "stiffness_z"), GyroLinkPage.shownValue(payload, GyroLinkChannel.STIFFNESS_Z, payload.stiffnessZ() + "%"),
                 () -> send("stiffness_z", Math.max(0, payload.stiffnessZ() - stiffStep), 0, ""),
                 () -> send("stiffness_z", Math.min(100, payload.stiffnessZ() + stiffStep), 0, ""));
 
         double angleStep = Screen.hasShiftDown() ? 5.0 : 1.0;
         panel.section(tr(KEY + "section.target_angle"), tr(KEY + "info.target_angle"));
-        panel.stepper(tr(KEY + "target_x"), formatDeg(payload.targetAngleXDeg()),
+        panel.stepper(tr(KEY + "target_x"), GyroLinkPage.shownValue(payload, GyroLinkChannel.TARGET_X, formatDeg(payload.targetAngleXDeg())),
                 () -> send("target_x", 0, round1(GyroProfile.clampAngle(payload.targetAngleXDeg() - angleStep)), ""),
                 () -> send("target_x", 0, round1(GyroProfile.clampAngle(payload.targetAngleXDeg() + angleStep)), ""));
-        panel.stepper(tr(KEY + "target_z"), formatDeg(payload.targetAngleZDeg()),
+        panel.stepper(tr(KEY + "target_z"), GyroLinkPage.shownValue(payload, GyroLinkChannel.TARGET_Z, formatDeg(payload.targetAngleZDeg())),
                 () -> send("target_z", 0, round1(GyroProfile.clampAngle(payload.targetAngleZDeg() - angleStep)), ""),
                 () -> send("target_z", 0, round1(GyroProfile.clampAngle(payload.targetAngleZDeg() + angleStep)), ""));
         panel.buttons(List.of(tr(KEY + "level_target")), List.of(() -> send("level_target", 0, 0, "")));
@@ -189,7 +213,7 @@ public final class GyroControllerScreen extends GyroHudScreen {
         }
         if (currentYaw == YawMode.HOLD) {
             double headingStep = Screen.hasShiftDown() ? 15.0 : 5.0;
-            panel.stepper(tr(KEY + "target_heading"), formatHeading(payload.targetHeadingDeg()),
+            panel.stepper(tr(KEY + "target_heading"), GyroLinkPage.shownValue(payload, GyroLinkChannel.HEADING, formatHeading(payload.targetHeadingDeg())),
                     () -> send("target_heading", 0, GyroProfile.wrapHeadingDeg(payload.targetHeadingDeg() - headingStep), ""),
                     () -> send("target_heading", 0, GyroProfile.wrapHeadingDeg(payload.targetHeadingDeg() + headingStep), ""));
             panel.buttons(List.of(tr(KEY + "capture_heading")),
@@ -223,7 +247,7 @@ public final class GyroControllerScreen extends GyroHudScreen {
                         () -> send("damping", 0, clamp(payload.damping() - dampStep, 0.1, payload.maxDamping()), ""),
                         () -> send("damping", 0, clamp(payload.damping() + dampStep, 0.1, payload.maxDamping()), ""))
                 .tooltip(tr(KEY + "damping_tip", String.format(Locale.ROOT, "%.2f", payload.maxDamping())));
-        panel.stepper(tr(KEY + "authority_limit"), payload.authorityLimitPercent() + "%",
+        panel.stepper(tr(KEY + "authority_limit"), GyroLinkPage.shownValue(payload, GyroLinkChannel.AUTHORITY, payload.authorityLimitPercent() + "%"),
                         () -> send("authority_limit", Math.max(0, payload.authorityLimitPercent() - limitStep), 0, ""),
                         () -> send("authority_limit", Math.min(100, payload.authorityLimitPercent() + limitStep), 0, ""))
                 .tooltip(tr(KEY + "authority_limit_tip"));

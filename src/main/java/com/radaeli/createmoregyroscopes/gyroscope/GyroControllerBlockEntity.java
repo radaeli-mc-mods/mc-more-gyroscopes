@@ -4,7 +4,9 @@ import com.radaeli.createmoregyroscopes.GyroscopeRegistry;
 import com.radaeli.createmoregyroscopes.api.AttitudeCommandTarget;
 import com.radaeli.createmoregyroscopes.api.GyroStatus;
 import com.radaeli.createmoregyroscopes.api.YawMode;
+import com.simibubi.create.Create;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import com.simibubi.create.content.redstone.link.IRedstoneLinkable;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.block.BlockEntitySubLevelActor;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
@@ -12,6 +14,7 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
@@ -23,6 +26,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -34,7 +38,41 @@ public class GyroControllerBlockEntity extends BlockEntity
         implements BlockEntitySubLevelActor, IHaveGoggleInformation, AttitudeCommandTarget {
     private static final double TELEMETRY_EPSILON = 0.05;
 
+    /** Joins and leaves Create's Redstone Link network; replaceable so tests need no running Create. */
+    interface LinkNetwork {
+        void add(Level level, IRedstoneLinkable link);
+
+        void remove(Level level, IRedstoneLinkable link);
+    }
+
+    private static final LinkNetwork CREATE_NETWORK = new LinkNetwork() {
+        @Override
+        public void add(Level level, IRedstoneLinkable link) {
+            Create.REDSTONE_LINK_NETWORK_HANDLER.addToNetwork(level, link);
+        }
+
+        @Override
+        public void remove(Level level, IRedstoneLinkable link) {
+            Create.REDSTONE_LINK_NETWORK_HANDLER.removeFromNetwork(level, link);
+        }
+    };
+
+    private static LinkNetwork linkNetwork = CREATE_NETWORK;
+
+    static void useLinkNetwork(LinkNetwork network) {
+        linkNetwork = network == null ? CREATE_NETWORK : network;
+    }
+
     private final GyroProfile settings = new GyroProfile();
+    private final GyroLinkConfig links = new GyroLinkConfig();
+    private final List<GyroLinkReceiver> linkReceivers = new ArrayList<>();
+    private boolean linksRegistered = false;
+    /**
+     * The target attitude the controller applies (stored target plus link offsets). The server keeps it current and
+     * sends it with the block update, so the swashplate on the client follows the links, which only the server sees.
+     */
+    private double appliedTargetXDeg = 0.0;
+    private double appliedTargetZDeg = 0.0;
 
     private boolean active = false;
     private boolean onSubLevel = false;
@@ -48,6 +86,11 @@ public class GyroControllerBlockEntity extends BlockEntity
 
     public GyroControllerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
+        for (GyroLinkChannel channel : GyroLinkChannel.values()) {
+            for (GyroLinkConfig.Direction direction : GyroLinkConfig.Direction.values()) {
+                this.linkReceivers.add(new GyroLinkReceiver(this, this.links.channel(channel), direction));
+            }
+        }
     }
 
     public GyroControllerBlockEntity(BlockPos pos, BlockState state) {
@@ -58,6 +101,7 @@ public class GyroControllerBlockEntity extends BlockEntity
         if (level.isClientSide) {
             return;
         }
+        controller.registerLinks();
         boolean sub = Sable.HELPER.getContaining(controller) instanceof ServerSubLevel;
         if (!sub) {
             if (controller.onSubLevel || controller.active || controller.stabilizedPercent != 0
@@ -87,6 +131,7 @@ public class GyroControllerBlockEntity extends BlockEntity
 
     @Override
     public void setRemoved() {
+        unregisterLinks();
         super.setRemoved();
         if (this.level != null && !this.level.isClientSide
                 && Sable.HELPER.getContaining(this) instanceof ServerSubLevel server) {
@@ -99,8 +144,105 @@ public class GyroControllerBlockEntity extends BlockEntity
         }
     }
 
+    /** The stored settings; what the player configured, before any Redstone Link offsets. */
     public GyroProfile settings() {
         return this.settings;
+    }
+
+    /**
+     * The settings the flight controller applies: the stored ones plus the offsets that Redstone Links currently
+     * drive. With no link pushing a value this is {@link #settings()} itself.
+     */
+    public GyroProfile effectiveSettings() {
+        return this.links.effective(this.settings);
+    }
+
+    /** The target X the swashplate shows: what the controller applies, on the server and on the client alike. */
+    public double appliedTargetXDeg() {
+        return this.appliedTargetXDeg;
+    }
+
+    public double appliedTargetZDeg() {
+        return this.appliedTargetZDeg;
+    }
+
+    /** Recomputes the applied target from the stored one and the link signals; true if it changed. */
+    private boolean refreshApplied() {
+        GyroProfile applied = effectiveSettings();
+        boolean changed = Double.compare(this.appliedTargetXDeg, applied.targetAngleXDeg()) != 0
+                || Double.compare(this.appliedTargetZDeg, applied.targetAngleZDeg()) != 0;
+        this.appliedTargetXDeg = applied.targetAngleXDeg();
+        this.appliedTargetZDeg = applied.targetAngleZDeg();
+        return changed;
+    }
+
+    public GyroLinkConfig links() {
+        return this.links;
+    }
+
+    // --- Redstone Link channels ---
+
+    /** Joins every configured link to the Redstone Link network; a no-op if already joined or off the server. */
+    void registerLinks() {
+        Level current = this.level;
+        if (this.linksRegistered || current == null || current.isClientSide || this.isRemoved()) {
+            return;
+        }
+        this.linksRegistered = true;
+        for (GyroLinkReceiver receiver : this.linkReceivers) {
+            if (this.links.channel(receiver.channelType()).isConfigured(receiver.direction())) {
+                linkNetwork.add(current, receiver);
+                receiver.setRegistered(true);
+            }
+        }
+    }
+
+    /** Leaves the network and drops the received signals, so a removed or reconfigured link stops steering. */
+    void unregisterLinks() {
+        Level current = this.level;
+        if (this.linksRegistered && current != null && !current.isClientSide) {
+            for (GyroLinkReceiver receiver : this.linkReceivers) {
+                if (receiver.isRegistered()) {
+                    linkNetwork.remove(current, receiver);
+                    receiver.setRegistered(false);
+                }
+            }
+        }
+        this.linksRegistered = false;
+        this.links.resetSignals();
+        if (refreshApplied()) {
+            syncToClient();
+        }
+    }
+
+    void onLinkSignalChanged() {
+        // Signals are runtime state the physics step reads directly; only the applied target is worth a client sync.
+        if (refreshApplied()) {
+            syncToClient();
+        }
+    }
+
+    private void reconfigureLinks(Runnable change) {
+        boolean wasRegistered = this.linksRegistered;
+        unregisterLinks();
+        change.run();
+        markUpdated();
+        if (wasRegistered) {
+            registerLinks();
+        }
+    }
+
+    public void setLinkFrequency(GyroLinkChannel channel, int slot, ItemStack stack) {
+        reconfigureLinks(() -> this.links.setFrequency(channel, slot, stack));
+    }
+
+    public void setLinkStep(GyroLinkChannel channel, double step) {
+        this.links.setStep(channel, step);
+        markUpdated();
+    }
+
+    public void clearLinkChannel(GyroLinkChannel channel) {
+        reconfigureLinks(() -> this.links.clear(channel));
     }
 
     public boolean isActiveController() {
@@ -213,6 +355,7 @@ public class GyroControllerBlockEntity extends BlockEntity
 
     @Override
     public GyroStatus getStatus() {
+        GyroProfile applied = effectiveSettings();
         return new GyroStatus(
                 this.active,
                 this.stabilizedPercent,
@@ -222,19 +365,20 @@ public class GyroControllerBlockEntity extends BlockEntity
                 this.currentTiltXDeg,
                 this.currentTiltZDeg,
                 this.currentHeadingDeg,
-                this.settings.targetAngleXDeg(),
-                this.settings.targetAngleZDeg(),
-                this.settings.stiffnessX() / 100.0,
-                this.settings.stiffnessZ() / 100.0,
-                this.settings.yawMode(),
-                this.settings.targetHeadingDeg(),
-                this.settings.omega(),
-                this.settings.damping(),
-                this.settings.authorityLimitPercent()
+                applied.targetAngleXDeg(),
+                applied.targetAngleZDeg(),
+                applied.stiffnessX() / 100.0,
+                applied.stiffnessZ() / 100.0,
+                applied.yawMode(),
+                applied.targetHeadingDeg(),
+                applied.omega(),
+                applied.damping(),
+                applied.authorityLimitPercent()
         );
     }
 
     private void markUpdated() {
+        refreshApplied();
         this.setChanged();
         syncToClient();
     }
@@ -252,6 +396,10 @@ public class GyroControllerBlockEntity extends BlockEntity
     protected void saveAdditional(CompoundTag tag, Provider registries) {
         super.saveAdditional(tag, registries);
         tag.put("Settings", this.settings.save());
+        CompoundTag linkTag = this.links.save(registries);
+        if (!linkTag.isEmpty()) {
+            tag.put("Links", linkTag);
+        }
     }
 
     @Override
@@ -261,6 +409,13 @@ public class GyroControllerBlockEntity extends BlockEntity
             this.settings.load(tag.getCompound("Settings"));
         } else {
             this.settings.resetToDefaults();
+        }
+        this.links.load(tag.contains("Links", Tag.TAG_COMPOUND) ? tag.getCompound("Links") : null, registries);
+        if (tag.contains("AppliedTargetX")) {
+            this.appliedTargetXDeg = tag.getDouble("AppliedTargetX");
+            this.appliedTargetZDeg = tag.getDouble("AppliedTargetZ");
+        } else {
+            refreshApplied();
         }
         if (tag.contains("Active")) {
             this.active = tag.getBoolean("Active");
@@ -279,6 +434,8 @@ public class GyroControllerBlockEntity extends BlockEntity
     public CompoundTag getUpdateTag(Provider registries) {
         CompoundTag tag = super.getUpdateTag(registries);
         tag.put("Settings", this.settings.save());
+        tag.putDouble("AppliedTargetX", this.appliedTargetXDeg);
+        tag.putDouble("AppliedTargetZ", this.appliedTargetZDeg);
         tag.putBoolean("Active", this.active);
         tag.putBoolean("OnSubLevel", this.onSubLevel);
         tag.putInt("StabilizedPercent", this.stabilizedPercent);

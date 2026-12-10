@@ -4,14 +4,19 @@ import com.radaeli.createmoregyroscopes.GyroscopeConfig;
 import com.radaeli.createmoregyroscopes.api.GyroStatus;
 import com.radaeli.createmoregyroscopes.api.YawMode;
 import com.radaeli.createmoregyroscopes.gyroscope.GyroControllerBlockEntity;
+import com.radaeli.createmoregyroscopes.gyroscope.GyroLinkChannel;
+import com.radaeli.createmoregyroscopes.gyroscope.GyroLinkConfig;
 import com.radaeli.createmoregyroscopes.gyroscope.GyroProfile;
 import com.radaeli.createmoregyroscopes.gyroscope.GyroscopeBlockEntity;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -121,7 +126,25 @@ public final class GyroscopeNetwork {
                 settings.damping(),
                 GyroscopeConfig.gyroscopeOmegaTarget(),
                 GyroscopeConfig.gyroscopeDampingRatio(),
-                settings.authorityLimitPercent()));
+                settings.authorityLimitPercent(),
+                linkViews(controller)));
+    }
+
+    /** Snapshots every Redstone Link channel of a controller for the screen. */
+    static List<GyroControllerScreenPayload.LinkView> linkViews(GyroControllerBlockEntity controller) {
+        GyroProfile base = controller.settings();
+        List<GyroControllerScreenPayload.LinkView> views = new ArrayList<>();
+        for (GyroLinkChannel type : GyroLinkChannel.values()) {
+            GyroLinkConfig.Channel channel = controller.links().channel(type);
+            List<ItemStack> frequencies = new ArrayList<>(GyroLinkConfig.SLOTS);
+            for (int slot = 0; slot < GyroLinkConfig.SLOTS; slot++) {
+                frequencies.add(channel.frequency(slot));
+            }
+            views.add(new GyroControllerScreenPayload.LinkView(type.id(), frequencies, channel.step(),
+                    channel.signal(GyroLinkConfig.Direction.INCREASE), channel.signal(GyroLinkConfig.Direction.DECREASE),
+                    channel.resolve(type.read(base))));
+        }
+        return views;
     }
 
     private static void handleGyroAction(GyroConfigActionPayload payload, Player player) {
@@ -170,8 +193,53 @@ public final class GyroscopeNetwork {
             case "damping" -> controller.setResponse(settings.omega(), payload.doubleValue());
             case "authority_limit" -> controller.setAuthorityLimit(payload.intValue());
             case "reset" -> controller.resetSettings();
+            case "link_slot" -> {
+                if (!applyLinkSlot(controller, serverPlayer, payload)) {
+                    return;
+                }
+            }
+            case "link_step" -> GyroLinkChannel.parse(payload.stringValue())
+                    .ifPresent(channel -> controller.setLinkStep(channel, payload.doubleValue()));
+            case "link_clear" -> GyroLinkChannel.parse(payload.stringValue()).ifPresent(controller::clearLinkChannel);
             default -> { return; }
         }
         sendController(serverPlayer, pos, controller);
+    }
+
+    /**
+     * {@code link_slot}: {@code stringValue} is {@code "<channel>:<slot>"}; {@code intValue} is the index of an item in
+     * the player's own inventory to copy as the frequency, or a negative number to empty the slot. The item is read
+     * from the server-side inventory, never taken from the client.
+     */
+    static boolean applyLinkSlot(GyroControllerBlockEntity controller, ServerPlayer player,
+                                 GyroControllerActionPayload payload) {
+        String[] parts = payload.stringValue().split(":", 2);
+        if (parts.length != 2) {
+            return false;
+        }
+        var channel = GyroLinkChannel.parse(parts[0]);
+        int slot;
+        try {
+            slot = Integer.parseInt(parts[1].trim());
+        } catch (NumberFormatException e) {
+            return false;
+        }
+        if (channel.isEmpty() || slot < 0 || slot >= GyroLinkConfig.SLOTS) {
+            return false;
+        }
+        if (payload.intValue() < 0) {
+            controller.setLinkFrequency(channel.get(), slot, ItemStack.EMPTY);
+            return true;
+        }
+        var inventory = player.getInventory();
+        if (payload.intValue() >= inventory.getContainerSize()) {
+            return false;
+        }
+        ItemStack held = inventory.getItem(payload.intValue());
+        if (held.isEmpty()) {
+            return false;
+        }
+        controller.setLinkFrequency(channel.get(), slot, held);
+        return true;
     }
 }

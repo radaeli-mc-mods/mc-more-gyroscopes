@@ -77,6 +77,7 @@ Status: implementado (aguardando validação no jogo).
   - resposta: omega e damping por nave, limitados pelo config global (ou presets simples no modo casual)
   - teto de autoridade (%)
   - toggle Simples / Completo na UI do controller (sem perfis)
+- **Canais de Redstone Link (controller):** página própria atrás de uma tecla na tela principal. Cada canal analógico (alvo X/Z, rigidez X/Z, rumo alvo, limite de autoridade) tem um link de **incremento** e um de **decremento**, cada um um par de itens de frequência (slots `ItemSlot` da R-Ui Lib, escolhidos no inventário), mais um **passo** por canal: valor = configurado + (potência de incremento − potência de decremento) × passo, limitado como o próprio ajuste (rumo dá a volta). A tela mostra o preview do alcance (passo 2° = ±30°). O valor guardado não é sobrescrito; a API `getStatus()` reporta o valor efetivo. Implementado com `IRedstoneLinkable` direto no BE (`GyroLinkReceiver`), sem `SmartBlockEntity`.
 - **Config por gyro:** rigidez X/Z e liga/desliga numa tela simples. O redstone vizinho continua funcionando e prevalece se for maior.
 - **Matemática do controlador:**
   - Erro passa a ser `worldUpLocal × desiredUpLocal`, com `desiredUpLocal` derivado do ângulo alvo. Com alvo 0/0 o resultado é igual ao atual.

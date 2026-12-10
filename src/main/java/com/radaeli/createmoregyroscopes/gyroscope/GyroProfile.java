@@ -125,6 +125,21 @@ public final class GyroProfile {
         return Math.abs(a - b) < PRESET_EPSILON;
     }
 
+    /** An independent copy, so a derived profile (for example with link offsets) never aliases the stored one. */
+    public GyroProfile copy() {
+        GyroProfile copy = new GyroProfile();
+        copy.stiffnessX = stiffnessX;
+        copy.stiffnessZ = stiffnessZ;
+        copy.targetAngleXDeg = targetAngleXDeg;
+        copy.targetAngleZDeg = targetAngleZDeg;
+        copy.yawMode = yawMode;
+        copy.targetHeadingDeg = targetHeadingDeg;
+        copy.omega = omega;
+        copy.damping = damping;
+        copy.authorityLimitPercent = authorityLimitPercent;
+        return copy;
+    }
+
     public void resetToDefaults() {
         this.stiffnessX = 100;
         this.stiffnessZ = 100;

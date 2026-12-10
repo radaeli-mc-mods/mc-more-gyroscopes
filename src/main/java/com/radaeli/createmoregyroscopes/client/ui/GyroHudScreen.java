@@ -17,6 +17,7 @@ abstract class GyroHudScreen extends Screen {
     private final GyroHudPanel.Changes changes = new GyroHudPanel.Changes();
     private List<GyroHudPanel.Hit> hits = List.of();
     private List<GyroHudPanel.Scroll> scrolls = List.of();
+    private List<GyroHudPanel.Widget> widgets = List.of();
     private GyroHudPanel.Scrollbar scrollbar;
     private int scrollOffset;
     private int maxScroll;
@@ -55,11 +56,17 @@ abstract class GyroHudScreen extends Screen {
         hits = panel.draw(graphics, font, x, y, maxPanelHeight, scrollOffset, draggingScrollbar, mouseX, mouseY, changes);
         scrollbar = panel.scrollbar();
         scrolls = panel.scrolls();
+        widgets = panel.widgets();
         String tooltip = panel.hoveredTooltip();
         if (tooltip != null) {
             graphics.renderTooltip(font, font.split(Component.literal(tooltip), 200), mouseX, mouseY);
+        } else if (!panel.hoveredItem().isEmpty()) {
+            graphics.renderTooltip(font, panel.hoveredItem(), mouseX, mouseY);
         }
     }
+
+    /** The component widgets of the last frame; the client smoke test clicks through them. */
+    java.util.List<GyroHudPanel.Widget> panelWidgets() { return widgets; }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
@@ -72,6 +79,11 @@ abstract class GyroHudScreen extends Screen {
             }
             draggingScrollbar = true;
             return true;
+        }
+        for (GyroHudPanel.Widget widget : widgets) {
+            if (widget.contains(mouseX, mouseY) && widget.component().mouseClicked(mouseX, mouseY, button)) {
+                return true;
+            }
         }
         if (GyroHudPanel.click(hits, mouseX, mouseY, button)) {
             playClick();
@@ -94,6 +106,11 @@ abstract class GyroHudScreen extends Screen {
         if (draggingScrollbar && button == 0) {
             draggingScrollbar = false;
             return true;
+        }
+        for (GyroHudPanel.Widget widget : widgets) {
+            if (widget.contains(mouseX, mouseY) && widget.component().mouseReleased(mouseX, mouseY, button)) {
+                return true;
+            }
         }
         return super.mouseReleased(mouseX, mouseY, button);
     }

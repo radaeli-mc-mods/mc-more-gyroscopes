@@ -4,8 +4,11 @@ import com.radaeli.ruilib.ui.Bounds;
 import com.radaeli.ruilib.ui.Divider;
 import com.radaeli.ruilib.ui.InfoBox;
 import com.radaeli.ruilib.ui.Insets;
+import com.radaeli.ruilib.ui.InventoryGrid;
+import com.radaeli.ruilib.ui.ItemSlot;
 import com.radaeli.ruilib.ui.Radio;
 import com.radaeli.ruilib.ui.Stepper;
+import com.radaeli.ruilib.ui.UiComponent;
 import com.radaeli.ruilib.ui.UiContext;
 import com.radaeli.ruilib.ui.UiPaint;
 import com.radaeli.ruilib.ui.UiPalette;
@@ -17,6 +20,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Immediate-mode panel built on R-Ui Lib in the mod's own {@link GyroTheme} (visual guide §12): a graphite iron plate
@@ -39,13 +43,17 @@ public final class GyroHudPanel {
     private static final int KEY_HEIGHT = 16;
     private static final int BUTTON_ROW_HEIGHT = 22;
     private static final int NOTE_LINE_HEIGHT = 10;
+    /** A Redstone Link frequency slot (R-Ui Lib ItemSlot) and the row that holds a pair of them. */
+    static final int LINK_SLOT = 20;
+    private static final int LINK_ROW = LINK_SLOT + 4;
+    private static final int LINK_SLOT_GAP = 3;
     private static final long HIGHLIGHT_MILLIS = 2000;
 
     public static UiPalette palette() {
         return GyroTheme.PALETTE;
     }
 
-    private sealed interface Line permits Header, Highlight, Section, Row, Choice, StepperLine, Buttons, Note {}
+    private sealed interface Line permits Header, Highlight, Section, Row, Choice, StepperLine, Buttons, Note, LinkSlots, Inventory {}
 
     private record Header(String title, String meta) implements Line {}
     private record Highlight(String text, int color) implements Line {}
@@ -55,6 +63,18 @@ public final class GyroHudPanel {
     private record StepperLine(String label, String value, Runnable minus, Runnable plus) implements Line {}
     private record Buttons(List<String> labels, List<Runnable> actions, int selectedIndex) implements Line {}
     private record Note(String text) implements Line {}
+    /** A pair of Redstone Link frequency slots with the strength now received; {@code selected} is 0, 1 or -1. */
+    private record LinkSlots(String label, ItemStack first, ItemStack second, int signal, int selected,
+                             String emptyHint, Runnable openFirst, Runnable openSecond) implements Line {}
+    /** An R-Ui Lib inventory grid; the screen keeps it alive between frames and forwards the mouse to it. */
+    private record Inventory(InventoryGrid grid) implements Line {}
+
+    /** A live R-Ui component inside the panel and the vertical band in which it may receive the mouse. */
+    public record Widget(UiComponent component, int clipY0, int clipY1) {
+        public boolean contains(double x, double y) {
+            return y >= clipY0 && y < clipY1 && component.bounds().contains(x, y);
+        }
+    }
 
     public record Scroll(int x0, int y0, int x1, int y1, Runnable minus, Runnable plus) {
         boolean contains(double x, double y) { return x >= x0 && x < x1 && y >= y0 && y < y1; }
@@ -90,10 +110,12 @@ public final class GyroHudPanel {
     private final List<Line> lines = new ArrayList<>();
     private final Map<Integer, String> tooltips = new HashMap<>();
     private final List<Scroll> scrolls = new ArrayList<>();
+    private final List<Widget> widgets = new ArrayList<>();
     private final int width;
     private int accent;
     private double rotorSpin;
     private String hoveredTooltip;
+    private ItemStack hoveredItem = ItemStack.EMPTY;
     private Scrollbar scrollbar;
 
     public GyroHudPanel(int width) {
@@ -165,6 +187,17 @@ public final class GyroHudPanel {
         return this;
     }
 
+    public GyroHudPanel linkSlots(String label, ItemStack first, ItemStack second, int signal, int selected,
+                                  String emptyHint, Runnable openFirst, Runnable openSecond) {
+        lines.add(new LinkSlots(label, first, second, signal, selected, emptyHint, openFirst, openSecond));
+        return this;
+    }
+
+    public GyroHudPanel inventory(InventoryGrid grid) {
+        lines.add(new Inventory(grid));
+        return this;
+    }
+
     public GyroHudPanel tooltip(String text) {
         if (!lines.isEmpty() && text != null && !text.isEmpty()) {
             tooltips.put(lines.size() - 1, text);
@@ -174,6 +207,8 @@ public final class GyroHudPanel {
 
     public int width() { return width; }
     public String hoveredTooltip() { return hoveredTooltip; }
+    public ItemStack hoveredItem() { return hoveredItem; }
+    public List<Widget> widgets() { return List.copyOf(widgets); }
     public List<Scroll> scrolls() { return List.copyOf(scrolls); }
     public Scrollbar scrollbar() { return scrollbar; }
 
@@ -196,6 +231,8 @@ public final class GyroHudPanel {
             case Section ignored -> SECTION_HEIGHT;
             case Buttons ignored -> BUTTON_ROW_HEIGHT;
             case Note note -> Math.max(1, font.split(Component.literal(note.text()), innerWidth()).size()) * NOTE_LINE_HEIGHT + 4;
+            case LinkSlots ignored -> LINK_ROW;
+            case Inventory inventory -> inventory.grid().measure(font, GyroTheme.THEME, innerWidth(), 400).height() + 6;
             default -> ROW;
         };
     }
@@ -298,7 +335,9 @@ public final class GyroHudPanel {
         List<Hit> hits = new ArrayList<>();
         List<Hit> pinnedHits = new ArrayList<>();
         hoveredTooltip = null;
+        hoveredItem = ItemStack.EMPTY;
         scrolls.clear();
+        widgets.clear();
         Map<String, Integer> seenLabels = new HashMap<>();
 
         for (int lineIndex = 0; lineIndex < pinnedCount; lineIndex++) {
@@ -335,6 +374,13 @@ public final class GyroHudPanel {
                 g.disableScissor();
             }
         }
+
+        List<Widget> bounded = new ArrayList<>(widgets.size());
+        for (Widget widget : widgets) {
+            bounded.add(clipped ? new Widget(widget.component(), clipY0, clipY1) : widget);
+        }
+        widgets.clear();
+        widgets.addAll(bounded);
 
         if (clipped) {
             hits = clipHits(hits, clipY0, clipY1);
@@ -461,6 +507,52 @@ public final class GyroHudPanel {
                     hits.add(new Hit(bx, by, bx + bw, by + KEY_HEIGHT, buttons.actions().get(index)));
                 }
                 y += BUTTON_ROW_HEIGHT;
+            }
+            case LinkSlots links -> {
+                var context = new UiContext(g, font, GyroTheme.THEME, mouseX, mouseY, g.guiWidth(), g.guiHeight());
+                int slotY = y + (LINK_ROW - LINK_SLOT) / 2;
+                int secondX = right - LINK_SLOT;
+                int firstX = secondX - LINK_SLOT_GAP - LINK_SLOT;
+                String power = Integer.toString(links.signal());
+                int powerWidth = font.width(power);
+                int powerX = firstX - 6 - powerWidth;
+                g.drawString(font, fit(font, links.label(), powerX - left - 6), left, y + (LINK_ROW - 8) / 2 + 1,
+                        palette.mutedText(), false);
+                g.drawString(font, power, powerX, y + (LINK_ROW - 8) / 2 + 1,
+                        links.signal() > 0 ? GyroTheme.BRASS_BRIGHT : palette.disabled(), false);
+                ItemStack[] stacks = {links.first(), links.second()};
+                int[] xs = {firstX, secondX};
+                Runnable[] actions = {links.openFirst(), links.openSecond()};
+                for (int index = 0; index < 2; index++) {
+                    var slot = new ItemSlot(stacks[index]);
+                    slot.setPreferredSize(LINK_SLOT, LINK_SLOT);
+                    slot.setDropTargetActive(links.selected() == index);
+                    slot.layout(font, GyroTheme.THEME, new Bounds(xs[index], slotY, LINK_SLOT, LINK_SLOT));
+                    slot.render(context);
+                    if (slot.bounds().contains(mouseX, mouseY)) {
+                        if (stacks[index].isEmpty()) {
+                            hoveredTooltip = links.emptyHint();
+                        } else {
+                            hoveredItem = stacks[index];
+                        }
+                    }
+                    hits.add(new Hit(xs[index], slotY, xs[index] + LINK_SLOT, slotY + LINK_SLOT, actions[index]));
+                }
+                y += LINK_ROW;
+            }
+            case Inventory inventory -> {
+                var grid = inventory.grid();
+                int gridHeight = grid.measure(font, GyroTheme.THEME, inner, 400).height();
+                int gridWidth = Math.min(inner, grid.measure(font, GyroTheme.THEME, inner, 400).width());
+                grid.layout(font, GyroTheme.THEME,
+                        new Bounds(left + (inner - gridWidth) / 2, y + 3, gridWidth, gridHeight));
+                grid.render(new UiContext(g, font, GyroTheme.THEME, mouseX, mouseY, g.guiWidth(), g.guiHeight()));
+                ItemStack hovered = grid.itemTooltipAt(mouseX, mouseY);
+                if (hovered != null && !hovered.isEmpty()) {
+                    hoveredItem = hovered;
+                }
+                widgets.add(new Widget(grid, Integer.MIN_VALUE, Integer.MAX_VALUE));
+                y += gridHeight + 6;
             }
             case Note note -> {
                 List<FormattedCharSequence> wrapped = font.split(Component.literal(note.text()), inner);

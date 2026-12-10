@@ -54,9 +54,9 @@ public class GyroControllerRenderer extends SafeBlockEntityRenderer<GyroControll
         boolean first = anim.lastNanos < 0;
         anim.lastNanos = now;
 
-        GyroProfile settings = be.settings();
-        float targetX = (float) settings.targetAngleXDeg() * VISUAL_SCALE;
-        float targetZ = (float) settings.targetAngleZDeg() * VISUAL_SCALE;
+        // The applied target, not the stored one, so the plate follows Redstone Link offsets too.
+        float targetX = (float) be.appliedTargetXDeg() * VISUAL_SCALE;
+        float targetZ = (float) be.appliedTargetZDeg() * VISUAL_SCALE;
         float ease = first ? 1.0F : 1.0F - (float) Math.exp(-EASE_PER_SECOND * dt);
         anim.tiltX += (targetX - anim.tiltX) * ease;
         anim.tiltZ += (targetZ - anim.tiltZ) * ease;
