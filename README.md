@@ -6,7 +6,7 @@
 
 <p align="center" style="text-align: center;"><img src="https://raw.githubusercontent.com/radaeli-mc-mods/mc-more-gyroscopes/main/docs/gallery/media-kit/gyroscopes.png" alt="Four gyroscope variants: full-size Gyroscope, Slab Gyroscope, Inline Gyroscope and Mini Gyroscope" width="1600"></p>
 
-<p align="center" style="text-align: center;"><img src="https://raw.githubusercontent.com/radaeli-mc-mods/mc-more-gyroscopes/main/docs/gallery/media-kit/roadmap.png" alt="Roadmap: Power in progress, followed by Gyro Controller and integrations" width="1600"></p>
+<p align="center" style="text-align: center;"><img src="https://raw.githubusercontent.com/radaeli-mc-mods/mc-more-gyroscopes/main/docs/gallery/media-kit/roadmap.png" alt="Roadmap: Power and Gyro Controller in progress, followed by integrations" width="1600"></p>
 
 ## Gyro Controller
 

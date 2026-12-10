@@ -74,10 +74,10 @@
         },
         {
           "id": "controls",
-          "title": "Gyro Controller",
+          "title": "Gyro Controller [accent]In progress[/accent]",
           "description": "Tune stabilization for the whole ship, set a target tilt, hold a heading and switch between flight profiles.",
-          "image": "../assets/milestone-planned.png",
-          "alt": "Planned"
+          "image": "../assets/milestone-active.png",
+          "alt": ""
         },
         {
           "id": "integrations",
