@@ -32,7 +32,7 @@ public final class GyroscopeNetwork {
     }
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("1");
+        var registrar = event.registrar("2");
         registrar.playToClient(GyroConfigScreenPayload.TYPE, GyroConfigScreenPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     if (FMLEnvironment.dist == Dist.CLIENT) {
@@ -50,6 +50,8 @@ public final class GyroscopeNetwork {
                 }));
         registrar.playToServer(GyroControllerActionPayload.TYPE, GyroControllerActionPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> handleControllerAction(payload, context.player())));
+        registrar.playToServer(GyroLinkFrequencyPayload.TYPE, GyroLinkFrequencyPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> handleLinkFrequency(payload, context.player())));
     }
 
     public static void openGyro(ServerPlayer player, BlockPos pos, GyroscopeBlockEntity gyro) {
@@ -172,9 +174,8 @@ public final class GyroscopeNetwork {
             return;
         }
         BlockPos pos = payload.position();
-        if (!serverPlayer.level().hasChunkAt(pos)
-                || !(serverPlayer.level().getBlockEntity(pos) instanceof GyroControllerBlockEntity controller)
-                || !canReach(serverPlayer, controller)) {
+        GyroControllerBlockEntity controller = reachableController(serverPlayer, pos);
+        if (controller == null) {
             return;
         }
         GyroProfile settings = controller.settings();
@@ -193,11 +194,6 @@ public final class GyroscopeNetwork {
             case "damping" -> controller.setResponse(settings.omega(), payload.doubleValue());
             case "authority_limit" -> controller.setAuthorityLimit(payload.intValue());
             case "reset" -> controller.resetSettings();
-            case "link_slot" -> {
-                if (!applyLinkSlot(controller, serverPlayer, payload)) {
-                    return;
-                }
-            }
             case "link_step" -> GyroLinkChannel.parse(payload.stringValue())
                     .ifPresent(channel -> controller.setLinkStep(channel, payload.doubleValue()));
             case "link_clear" -> GyroLinkChannel.parse(payload.stringValue()).ifPresent(controller::clearLinkChannel);
@@ -206,40 +202,30 @@ public final class GyroscopeNetwork {
         sendController(serverPlayer, pos, controller);
     }
 
-    /**
-     * {@code link_slot}: {@code stringValue} is {@code "<channel>:<slot>"}; {@code intValue} is the index of an item in
-     * the player's own inventory to copy as the frequency, or a negative number to empty the slot. The item is read
-     * from the server-side inventory, never taken from the client.
-     */
-    static boolean applyLinkSlot(GyroControllerBlockEntity controller, ServerPlayer player,
-                                 GyroControllerActionPayload payload) {
-        String[] parts = payload.stringValue().split(":", 2);
-        if (parts.length != 2) {
+    private static void handleLinkFrequency(GyroLinkFrequencyPayload payload, Player player) {
+        if (!(player instanceof ServerPlayer serverPlayer)) {
+            return;
+        }
+        BlockPos pos = payload.position();
+        GyroControllerBlockEntity controller = reachableController(serverPlayer, pos);
+        if (controller != null && applyLinkFrequency(controller, payload)) {
+            sendController(serverPlayer, pos, controller);
+        }
+    }
+
+    /** The controller at {@code pos} when the player may use its screen, otherwise null. */
+    private static GyroControllerBlockEntity reachableController(ServerPlayer player, BlockPos pos) {
+        return player.level().hasChunkAt(pos)
+                && player.level().getBlockEntity(pos) instanceof GyroControllerBlockEntity controller
+                && canReach(player, controller) ? controller : null;
+    }
+
+    static boolean applyLinkFrequency(GyroControllerBlockEntity controller, GyroLinkFrequencyPayload payload) {
+        var channel = GyroLinkChannel.parse(payload.channel());
+        if (channel.isEmpty() || payload.slot() < 0 || payload.slot() >= GyroLinkConfig.SLOTS) {
             return false;
         }
-        var channel = GyroLinkChannel.parse(parts[0]);
-        int slot;
-        try {
-            slot = Integer.parseInt(parts[1].trim());
-        } catch (NumberFormatException e) {
-            return false;
-        }
-        if (channel.isEmpty() || slot < 0 || slot >= GyroLinkConfig.SLOTS) {
-            return false;
-        }
-        if (payload.intValue() < 0) {
-            controller.setLinkFrequency(channel.get(), slot, ItemStack.EMPTY);
-            return true;
-        }
-        var inventory = player.getInventory();
-        if (payload.intValue() >= inventory.getContainerSize()) {
-            return false;
-        }
-        ItemStack held = inventory.getItem(payload.intValue());
-        if (held.isEmpty()) {
-            return false;
-        }
-        controller.setLinkFrequency(channel.get(), slot, held);
+        controller.setLinkFrequency(channel.get(), payload.slot(), payload.stack());
         return true;
     }
 }

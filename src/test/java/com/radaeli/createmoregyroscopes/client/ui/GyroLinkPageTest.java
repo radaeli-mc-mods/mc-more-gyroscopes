@@ -91,15 +91,6 @@ class GyroLinkPageTest {
     }
 
     @Test
-    void pickerGridIndicesMapToPlayerInventoryIndices() {
-        // The grid lists main rows (display 0..26) then the hotbar (27..35); Inventory has hotbar 0..8, main 9..35.
-        assertEquals(9, GyroLinkPage.inventoryIndex(0));
-        assertEquals(35, GyroLinkPage.inventoryIndex(26));
-        assertEquals(0, GyroLinkPage.inventoryIndex(27));
-        assertEquals(8, GyroLinkPage.inventoryIndex(35));
-    }
-
-    @Test
     void theMainPageShowsTheAppliedValueNextToTheStoredOneOnlyWhileALinkMovesIt() {
         // The payload's stored target X is 12.0.
         var rest = new LinkView(GyroLinkChannel.TARGET_X.id(), List.of(ItemStack.EMPTY, ItemStack.EMPTY,

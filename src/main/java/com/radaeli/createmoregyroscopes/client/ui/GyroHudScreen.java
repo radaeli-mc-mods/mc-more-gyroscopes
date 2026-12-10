@@ -1,16 +1,28 @@
 package com.radaeli.createmoregyroscopes.client.ui;
 
+import com.radaeli.ruilib.ui.Bounds;
+import com.radaeli.ruilib.ui.UiComponent;
+import com.radaeli.ruilib.ui.UiContext;
+import com.radaeli.ruilib.ui.UiScreen;
+import com.radaeli.ruilib.ui.UiSize;
+import com.radaeli.ruilib.ui.UiTheme;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
-/** Base immediate-mode screen rebuilding one centered {@link GyroHudPanel} each frame. */
-abstract class GyroHudScreen extends Screen {
+/**
+ * Base immediate-mode screen rebuilding one centered {@link GyroHudPanel} each frame. It is an R-Ui Lib
+ * {@link UiScreen}, so the live components of the panel (frequency slots, inventory) get the library's own
+ * pick up and drop, keyboard focus and JEI ghost drag.
+ */
+abstract class GyroHudScreen extends UiScreen {
     private static final int MARGIN = 6;
     private static final int SCROLL_STEP = 18;
 
@@ -19,16 +31,29 @@ abstract class GyroHudScreen extends Screen {
     private List<GyroHudPanel.Scroll> scrolls = List.of();
     private List<GyroHudPanel.Widget> widgets = List.of();
     private GyroHudPanel.Scrollbar scrollbar;
+    private Bounds panelBounds = Bounds.EMPTY;
+    private String hoveredTooltip;
+    private ItemStack hoveredItem = ItemStack.EMPTY;
     private int scrollOffset;
     private int maxScroll;
     private boolean draggingScrollbar;
     private double dragGrabOffset;
 
     protected GyroHudScreen(Component title) {
-        super(title);
+        this(title, new PanelRoot());
+    }
+
+    private GyroHudScreen(Component title, PanelRoot root) {
+        super(title, root, GyroTheme.THEME);
+        root.screen = this;
     }
 
     protected abstract GyroHudPanel build();
+
+    /** Where the panel was drawn in the last frame. */
+    protected final Bounds panelBounds() {
+        return panelBounds;
+    }
 
     protected final void resetScroll() {
         scrollOffset = 0;
@@ -39,9 +64,7 @@ abstract class GyroHudScreen extends Screen {
         scrollOffset = Math.clamp(scrollOffset + delta, 0, maxScroll);
     }
 
-    @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    private void drawPanel(GuiGraphics graphics, double mouseX, double mouseY) {
         GyroHudPanel panel = build();
         int maxPanelHeight = Math.max(40, height - 2 * MARGIN);
         int contentHeight = panel.height(font);
@@ -53,83 +76,27 @@ abstract class GyroHudScreen extends Screen {
         }
         int x = (width - panel.width()) / 2;
         int y = Math.max(MARGIN, (height - visibleHeight) / 2);
+        panelBounds = new Bounds(x, y, panel.width(), visibleHeight);
         hits = panel.draw(graphics, font, x, y, maxPanelHeight, scrollOffset, draggingScrollbar, mouseX, mouseY, changes);
         scrollbar = panel.scrollbar();
         scrolls = panel.scrolls();
         widgets = panel.widgets();
-        String tooltip = panel.hoveredTooltip();
-        if (tooltip != null) {
-            graphics.renderTooltip(font, font.split(Component.literal(tooltip), 200), mouseX, mouseY);
-        } else if (!panel.hoveredItem().isEmpty()) {
-            graphics.renderTooltip(font, panel.hoveredItem(), mouseX, mouseY);
-        }
-    }
-
-    /** The component widgets of the last frame; the client smoke test clicks through them. */
-    java.util.List<GyroHudPanel.Widget> panelWidgets() { return widgets; }
-
-    @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && scrollbar != null && scrollbar.containsTrack(mouseX, mouseY)) {
-            if (scrollbar.containsThumb(mouseX, mouseY)) {
-                dragGrabOffset = mouseY - scrollbar.thumbY();
-            } else {
-                dragGrabOffset = scrollbar.thumbHeight() / 2.0;
-                scrollOffset = scrollbar.scrollForThumbTop(mouseY - dragGrabOffset);
-            }
-            draggingScrollbar = true;
-            return true;
-        }
-        for (GyroHudPanel.Widget widget : widgets) {
-            if (widget.contains(mouseX, mouseY) && widget.component().mouseClicked(mouseX, mouseY, button)) {
-                return true;
-            }
-        }
-        if (GyroHudPanel.click(hits, mouseX, mouseY, button)) {
-            playClick();
-            return true;
-        }
-        return super.mouseClicked(mouseX, mouseY, button);
+        hoveredTooltip = panel.hoveredTooltip();
+        hoveredItem = panel.hoveredItem();
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (draggingScrollbar && button == 0 && scrollbar != null && scrollbar.active()) {
-            scrollOffset = scrollbar.scrollForThumbTop(mouseY - dragGrabOffset);
-            return true;
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        if (hoveredTooltip != null) {
+            graphics.renderTooltip(font, font.split(Component.literal(hoveredTooltip), 200), mouseX, mouseY);
+        } else if (!hoveredItem.isEmpty()) {
+            graphics.renderTooltip(font, hoveredItem, mouseX, mouseY);
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
-    @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (draggingScrollbar && button == 0) {
-            draggingScrollbar = false;
-            return true;
-        }
-        for (GyroHudPanel.Widget widget : widgets) {
-            if (widget.contains(mouseX, mouseY) && widget.component().mouseReleased(mouseX, mouseY, button)) {
-                return true;
-            }
-        }
-        return super.mouseReleased(mouseX, mouseY, button);
-    }
-
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (scrollY != 0) {
-            for (GyroHudPanel.Scroll scroll : scrolls) {
-                if (!scroll.contains(mouseX, mouseY)) continue;
-                (scrollY > 0 ? scroll.plus() : scroll.minus()).run();
-                return true;
-            }
-            if (maxScroll > 0) {
-                scrollBy((int) Math.round(-scrollY * SCROLL_STEP));
-                return true;
-            }
-        }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
-    }
+    /** The component widgets of the last frame; the client smoke test drives them. */
+    List<GyroHudPanel.Widget> panelWidgets() { return widgets; }
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
@@ -160,5 +127,102 @@ abstract class GyroHudScreen extends Screen {
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    /**
+     * The whole screen as one R-Ui component: it draws the panel, takes the clicks on its painted rows and exposes
+     * the panel's live components to the toolkit.
+     */
+    private static final class PanelRoot extends UiComponent {
+        private GyroHudScreen screen;
+
+        @Override
+        protected UiSize measureIntrinsic(Font font, UiTheme theme, int maxWidth, int maxHeight) {
+            return new UiSize(maxWidth, maxHeight);
+        }
+
+        @Override
+        public void render(UiContext context) {
+            screen.drawPanel(context.graphics(), context.mouseX(), context.mouseY());
+        }
+
+        @Override
+        public UiComponent hitTest(double mouseX, double mouseY) {
+            for (GyroHudPanel.Widget widget : screen.widgets) {
+                if (widget.contains(mouseX, mouseY)) {
+                    UiComponent hit = widget.component().hitTest(mouseX, mouseY);
+                    if (hit != null) {
+                        return hit;
+                    }
+                }
+            }
+            return super.hitTest(mouseX, mouseY);
+        }
+
+        @Override
+        public void visitComponents(Consumer<UiComponent> visitor) {
+            visitor.accept(this);
+            screen.widgets.forEach(widget -> widget.component().visitComponents(visitor));
+        }
+
+        @Override
+        public void visitFocusable(Consumer<UiComponent> visitor) {
+            screen.widgets.forEach(widget -> widget.component().visitFocusable(visitor));
+        }
+
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            GyroHudPanel.Scrollbar bar = screen.scrollbar;
+            if (button == 0 && bar != null && bar.containsTrack(mouseX, mouseY)) {
+                if (bar.containsThumb(mouseX, mouseY)) {
+                    screen.dragGrabOffset = mouseY - bar.thumbY();
+                } else {
+                    screen.dragGrabOffset = bar.thumbHeight() / 2.0;
+                    screen.scrollOffset = bar.scrollForThumbTop(mouseY - screen.dragGrabOffset);
+                }
+                screen.draggingScrollbar = true;
+                return true;
+            }
+            if (GyroHudPanel.click(screen.hits, mouseX, mouseY, button)) {
+                playClick();
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+            GyroHudPanel.Scrollbar bar = screen.scrollbar;
+            if (screen.draggingScrollbar && button == 0 && bar != null && bar.active()) {
+                screen.scrollOffset = bar.scrollForThumbTop(mouseY - screen.dragGrabOffset);
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public boolean mouseReleased(double mouseX, double mouseY, int button) {
+            if (button == 0) {
+                screen.draggingScrollbar = false;
+            }
+            return true;
+        }
+
+        @Override
+        public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+            if (scrollY == 0) {
+                return false;
+            }
+            for (GyroHudPanel.Scroll scroll : screen.scrolls) {
+                if (!scroll.contains(mouseX, mouseY)) continue;
+                (scrollY > 0 ? scroll.plus() : scroll.minus()).run();
+                return true;
+            }
+            if (screen.maxScroll > 0) {
+                screen.scrollBy((int) Math.round(-scrollY * SCROLL_STEP));
+                return true;
+            }
+            return false;
+        }
     }
 }

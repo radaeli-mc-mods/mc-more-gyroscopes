@@ -2,10 +2,10 @@ package com.radaeli.createmoregyroscopes.client.ui;
 
 import com.radaeli.ruilib.ui.Bounds;
 import com.radaeli.ruilib.ui.Divider;
+import com.radaeli.ruilib.compat.create.RedstoneLinkFrequencySlots;
 import com.radaeli.ruilib.ui.InfoBox;
 import com.radaeli.ruilib.ui.Insets;
 import com.radaeli.ruilib.ui.InventoryGrid;
-import com.radaeli.ruilib.ui.ItemSlot;
 import com.radaeli.ruilib.ui.Radio;
 import com.radaeli.ruilib.ui.Stepper;
 import com.radaeli.ruilib.ui.UiComponent;
@@ -43,7 +43,7 @@ public final class GyroHudPanel {
     private static final int KEY_HEIGHT = 16;
     private static final int BUTTON_ROW_HEIGHT = 22;
     private static final int NOTE_LINE_HEIGHT = 10;
-    /** A Redstone Link frequency slot (R-Ui Lib ItemSlot) and the row that holds a pair of them. */
+    /** The side of a Redstone Link frequency slot and the row that holds a pair of them. */
     static final int LINK_SLOT = 20;
     private static final int LINK_ROW = LINK_SLOT + 4;
     private static final int LINK_SLOT_GAP = 3;
@@ -63,9 +63,9 @@ public final class GyroHudPanel {
     private record StepperLine(String label, String value, Runnable minus, Runnable plus) implements Line {}
     private record Buttons(List<String> labels, List<Runnable> actions, int selectedIndex) implements Line {}
     private record Note(String text) implements Line {}
-    /** A pair of Redstone Link frequency slots with the strength now received; {@code selected} is 0, 1 or -1. */
-    private record LinkSlots(String label, ItemStack first, ItemStack second, int signal, int selected,
-                             String emptyHint, Runnable openFirst, Runnable openSecond) implements Line {}
+    /** A pair of Redstone Link frequency slots (R-Ui Lib component) with the strength now received. */
+    private record LinkSlots(String label, RedstoneLinkFrequencySlots slots, int signal, String emptyHint)
+            implements Line {}
     /** An R-Ui Lib inventory grid; the screen keeps it alive between frames and forwards the mouse to it. */
     private record Inventory(InventoryGrid grid) implements Line {}
 
@@ -187,9 +187,9 @@ public final class GyroHudPanel {
         return this;
     }
 
-    public GyroHudPanel linkSlots(String label, ItemStack first, ItemStack second, int signal, int selected,
-                                  String emptyHint, Runnable openFirst, Runnable openSecond) {
-        lines.add(new LinkSlots(label, first, second, signal, selected, emptyHint, openFirst, openSecond));
+    /** The screen keeps {@code slots} alive between frames and routes the mouse and keys to it. */
+    public GyroHudPanel linkSlots(String label, RedstoneLinkFrequencySlots slots, int signal, String emptyHint) {
+        lines.add(new LinkSlots(label, slots, signal, emptyHint));
         return this;
     }
 
@@ -511,8 +511,9 @@ public final class GyroHudPanel {
             case LinkSlots links -> {
                 var context = new UiContext(g, font, GyroTheme.THEME, mouseX, mouseY, g.guiWidth(), g.guiHeight());
                 int slotY = y + (LINK_ROW - LINK_SLOT) / 2;
-                int secondX = right - LINK_SLOT;
-                int firstX = secondX - LINK_SLOT_GAP - LINK_SLOT;
+                var slots = links.slots().setSlotSize(LINK_SLOT).setGap(LINK_SLOT_GAP);
+                int pairWidth = LINK_SLOT * 2 + LINK_SLOT_GAP;
+                int firstX = right - pairWidth;
                 String power = Integer.toString(links.signal());
                 int powerWidth = font.width(power);
                 int powerX = firstX - 6 - powerWidth;
@@ -520,24 +521,18 @@ public final class GyroHudPanel {
                         palette.mutedText(), false);
                 g.drawString(font, power, powerX, y + (LINK_ROW - 8) / 2 + 1,
                         links.signal() > 0 ? GyroTheme.BRASS_BRIGHT : palette.disabled(), false);
-                ItemStack[] stacks = {links.first(), links.second()};
-                int[] xs = {firstX, secondX};
-                Runnable[] actions = {links.openFirst(), links.openSecond()};
-                for (int index = 0; index < 2; index++) {
-                    var slot = new ItemSlot(stacks[index]);
-                    slot.setPreferredSize(LINK_SLOT, LINK_SLOT);
-                    slot.setDropTargetActive(links.selected() == index);
-                    slot.layout(font, GyroTheme.THEME, new Bounds(xs[index], slotY, LINK_SLOT, LINK_SLOT));
-                    slot.render(context);
+                slots.layout(font, GyroTheme.THEME, new Bounds(firstX, slotY, pairWidth, LINK_SLOT));
+                slots.render(context);
+                for (var slot : slots.quickFillSlots()) {
                     if (slot.bounds().contains(mouseX, mouseY)) {
-                        if (stacks[index].isEmpty()) {
+                        if (slot.itemStack().isEmpty()) {
                             hoveredTooltip = links.emptyHint();
                         } else {
-                            hoveredItem = stacks[index];
+                            hoveredItem = slot.itemStack();
                         }
                     }
-                    hits.add(new Hit(xs[index], slotY, xs[index] + LINK_SLOT, slotY + LINK_SLOT, actions[index]));
                 }
+                widgets.add(new Widget(slots, Integer.MIN_VALUE, Integer.MAX_VALUE));
                 y += LINK_ROW;
             }
             case Inventory inventory -> {

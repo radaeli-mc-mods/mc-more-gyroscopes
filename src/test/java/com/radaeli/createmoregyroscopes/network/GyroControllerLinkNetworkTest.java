@@ -3,8 +3,6 @@ package com.radaeli.createmoregyroscopes.network;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import com.radaeli.createmoregyroscopes.GyroscopeRegistry;
 import com.radaeli.createmoregyroscopes.gyroscope.GyroControllerBlockEntity;
@@ -17,8 +15,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
@@ -36,27 +32,16 @@ class GyroControllerLinkNetworkTest {
         return new GyroControllerBlockEntity(POS, GyroscopeRegistry.GYRO_CONTROLLER.get().defaultBlockState());
     }
 
-    private static GyroControllerActionPayload action(String name, int intValue, double doubleValue, String text) {
-        return new GyroControllerActionPayload(POS, name, intValue, doubleValue, text);
-    }
-
-    /** A player whose inventory holds {@code stack} at {@code index} and nothing elsewhere. */
-    private static ServerPlayer playerWith(int index, ItemStack stack) {
-        var inventory = mock(Inventory.class);
-        when(inventory.getContainerSize()).thenReturn(36);
-        when(inventory.getItem(org.mockito.ArgumentMatchers.anyInt())).thenReturn(ItemStack.EMPTY);
-        when(inventory.getItem(index)).thenReturn(stack);
-        var player = mock(ServerPlayer.class);
-        when(player.getInventory()).thenReturn(inventory);
-        return player;
+    private static GyroLinkFrequencyPayload frequency(String channel, int slot, ItemStack stack) {
+        return new GyroLinkFrequencyPayload(POS, channel, slot, stack);
     }
 
     @Test
-    void linkSlotCopiesTheItemFromTheServerSideInventoryNotFromTheClient() {
+    void aFrequencyChoiceIsStoredAsASingleGhostItem() {
         var controller = controller();
-        var player = playerWith(7, new ItemStack(Items.REDSTONE_TORCH, 12));
 
-        assertTrue(GyroscopeNetwork.applyLinkSlot(controller, player, action("link_slot", 7, 0, "target_x:1")));
+        assertTrue(GyroscopeNetwork.applyLinkFrequency(controller,
+                frequency("target_x", 1, new ItemStack(Items.REDSTONE_TORCH, 12))));
 
         var channel = controller.links().channel(GyroLinkChannel.TARGET_X);
         assertTrue(ItemStack.isSameItemSameComponents(new ItemStack(Items.REDSTONE_TORCH), channel.frequency(1)));
@@ -66,28 +51,40 @@ class GyroControllerLinkNetworkTest {
     }
 
     @Test
-    void aNegativeInventoryIndexEmptiesTheSlot() {
+    void anEmptyStackEmptiesTheSlot() {
         var controller = controller();
         controller.setLinkFrequency(GyroLinkChannel.HEADING, 2, new ItemStack(Items.LEVER));
 
-        assertTrue(GyroscopeNetwork.applyLinkSlot(controller, playerWith(0, ItemStack.EMPTY),
-                action("link_slot", -1, 0, "heading:2")));
+        assertTrue(GyroscopeNetwork.applyLinkFrequency(controller, frequency("heading", 2, ItemStack.EMPTY)));
 
         assertTrue(controller.links().channel(GyroLinkChannel.HEADING).frequency(2).isEmpty());
     }
 
     @Test
-    void malformedOrOutOfRangeRequestsChangeNothing() {
+    void unknownChannelsAndOutOfRangeSlotsChangeNothing() {
         var controller = controller();
-        var player = playerWith(3, new ItemStack(Items.LEVER));
-        String[] bad = {"", "target_x", "target_x:", "target_x:x", "nope:0", "target_x:4", "target_x:-1", ":1"};
-        for (String text : bad) {
-            assertFalse(GyroscopeNetwork.applyLinkSlot(controller, player, action("link_slot", 3, 0, text)), text);
-        }
-        // An index past the inventory, and an empty inventory slot, are refused too.
-        assertFalse(GyroscopeNetwork.applyLinkSlot(controller, player, action("link_slot", 36, 0, "target_x:0")));
-        assertFalse(GyroscopeNetwork.applyLinkSlot(controller, player, action("link_slot", 4, 0, "target_x:0")));
+        var lever = new ItemStack(Items.LEVER);
+
+        assertFalse(GyroscopeNetwork.applyLinkFrequency(controller, frequency("", 0, lever)));
+        assertFalse(GyroscopeNetwork.applyLinkFrequency(controller, frequency("nope", 0, lever)));
+        assertFalse(GyroscopeNetwork.applyLinkFrequency(controller, frequency("target_x", 4, lever)));
+        assertFalse(GyroscopeNetwork.applyLinkFrequency(controller, frequency("target_x", -1, lever)));
         assertEquals(0, controller.links().configuredLinkCount());
+    }
+
+    @Test
+    void theFrequencyChoiceSurvivesTheNetworkCodec() {
+        var registryAccess = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), registryAccess);
+
+        GyroLinkFrequencyPayload.STREAM_CODEC.encode(buf, frequency("heading", 3, new ItemStack(Items.REPEATER, 5)));
+        GyroLinkFrequencyPayload decoded = GyroLinkFrequencyPayload.STREAM_CODEC.decode(buf);
+
+        assertEquals("heading", decoded.channel());
+        assertEquals(3, decoded.slot());
+        assertTrue(ItemStack.isSameItemSameComponents(new ItemStack(Items.REPEATER), decoded.stack()));
+        assertEquals(1, decoded.stack().getCount());
+        assertEquals(0, buf.readableBytes());
     }
 
     @Test

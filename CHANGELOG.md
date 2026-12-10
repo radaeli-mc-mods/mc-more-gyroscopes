@@ -4,7 +4,11 @@
 
 ### Added
 
-- **Redstone Link control for the Gyro Controller** — A new Redstone Links page lets increase and decrease signals move the target tilt, stiffness, heading and strength limit, with a step per channel and a preview of the range. The swashplate and the main screen follow the signal, and your own setting returns when it stops.
+- **Redstone Link control for the Gyro Controller** — A new Redstone Links page lets increase and decrease signals move the target tilt, stiffness, heading and strength limit, with a step per channel and a preview of the range. The swashplate and the main screen follow the signal, and your own setting returns when it stops. Each link's two frequencies are red and blue slots: drag an item onto them from your inventory or from JEI, and right-click a slot to empty it.
+
+### Changed
+
+- R-Ui Lib 0.14.0 or newer is now required on the client.
 
 ## [0.2.0-beta.1] - 2026-12-09
 

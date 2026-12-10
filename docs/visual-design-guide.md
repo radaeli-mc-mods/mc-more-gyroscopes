@@ -286,7 +286,7 @@ sem vermelho, e o latão fica só no que se mexe (prato e bielas). O outline e a
 
 As telas do mod (Gyro Controller e configuração de cada gyro) seguem o mesmo nível de acabamento das telas do Fly by
 Instruments, com identidade própria em **ferro industrial**, escolhida em 2026-12-09. O tema é `GyroTheme`
-(R-Ui Lib 0.13), e o painel é `GyroHudPanel`.
+(R-Ui Lib 0.14), e o painel é `GyroHudPanel`, desenhado dentro de um `UiScreen` da R-Ui Lib.
 
 - **Painel:** placa de grafite quase opaca (`#262629`) numa moldura de ferro com bisel aceso em cima e à esquerda
   (`#757171`/`#676161`) e sombreado embaixo e à direita, com **rebites** nos cantos livres (cabeça `#989797`). Faixa de
@@ -309,10 +309,13 @@ Instruments, com identidade própria em **ferro industrial**, escolhida em 2026-
 - **Redstone Links (página própria):** a lista de canais não aparece na tela principal. Ali só há uma seção curta
   com o resumo (`n de 12` links ligados) e uma tecla de ferro que abre a página; a página tem a tecla `‹ Voltar`.
   Cada canal é uma linha de radio da R-Ui Lib (nome à esquerda, `passo / potência, n ligado(s)` à direita) e abre
-  como sanfona, um por vez. O canal aberto mostra duas linhas de **slots `ItemSlot` da R-Ui Lib** (20 px, par de
-  frequências à direita, potência recebida em latão antes dos slots, apagada em zero), o stepper do passo e as
-  linhas `Variação`, `Alcance` e `Saída agora`. O slot escolhido acende como alvo e abre o seletor com o
-  `InventoryGrid` do jogador, com as teclas `Esvaziar Slot` e `Cancelar`. Valores só em ferro e latão: nada de
-  vermelho fora da faixa de redstone dos blocos.
+  como sanfona, um por vez. O canal aberto mostra duas linhas com o **`RedstoneLinkFrequencySlots` da R-Ui Lib**
+  (slots de 20 px à direita, potência recebida em latão antes deles, apagada em zero), o inventário do jogador
+  (`InventoryGrid`) sempre visível logo abaixo, o stepper do passo e as linhas `Variação`, `Alcance` e `Saída agora`.
+  O item vai para o slot por arraste, clique no item e no slot, ou arraste do JEI; o clique direito esvazia. Toda tela
+  que escolher frequência de Redstone Link usa esse componente, nunca slots próprios.
+- **Exceção de cor:** os dois slots de frequência mantêm o vermelho e o azul do componente, que são os do Redstone
+  Link do Create e distinguem a 1ª da 2ª frequência. Escolhida em 2026-12-10. Fora deles, os valores seguem só em
+  ferro e latão.
 - **Rolagem:** painel mais alto que a tela rola pela roda, pelas setas/PgUp/PgDn ou pela barra de 2 px com polegar de
   latão.

@@ -4,7 +4,9 @@ import com.radaeli.createmoregyroscopes.gyroscope.GyroLinkChannel;
 import com.radaeli.createmoregyroscopes.gyroscope.GyroLinkConfig;
 import com.radaeli.createmoregyroscopes.network.GyroControllerScreenPayload;
 import com.radaeli.createmoregyroscopes.network.GyroControllerScreenPayload.LinkView;
+import com.radaeli.ruilib.compat.create.RedstoneLinkFrequencySlots;
 import com.radaeli.ruilib.ui.InventoryGrid;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
@@ -12,8 +14,9 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * The Redstone Links page of the Gyro Controller screen: one radio row per analog channel and, for the opened one,
- * its increase and decrease frequency slots, the step and a live preview of what that step makes reachable. The
- * page sits behind a single key on the main page so a long channel list never crowds the first view.
+ * its increase and decrease frequency slots (R-Ui Lib's {@link RedstoneLinkFrequencySlots}), the player inventory
+ * that fills them, the step and a live preview of what that step makes reachable. The page sits behind a single key
+ * on the main page so a long channel list never crowds the first view.
  */
 final class GyroLinkPage {
     private static final String KEY = "gui.create_more_gyroscopes.controller.links.";
@@ -24,35 +27,80 @@ final class GyroLinkPage {
         void send(String action, int intValue, double doubleValue, String stringValue);
     }
 
-    private GyroLinkChannel openChannel;
-    private GyroLinkChannel pickChannel;
-    private int pickSlot = -1;
-    private InventoryGrid picker;
-    /** The sender of the frame being built; the picker callback fires between frames and uses the latest one. */
-    private Sender sender = (action, intValue, doubleValue, stringValue) -> { };
-
-    void reset() {
-        openChannel = null;
-        closePicker();
+    /** Sends one frequency choice to the server: channel, slot 0..3 and the ghost item (empty to clear). */
+    @FunctionalInterface
+    interface FrequencySender {
+        void send(GyroLinkChannel channel, int slot, ItemStack stack);
     }
 
-    /** Opens a channel's section, and optionally its slot picker ({@code pickSlot} 0..3, or -1 for none). */
-    void open(GyroLinkChannel channel, int pickSlot) {
+    private final FrequencySender frequencySender;
+    private GyroLinkChannel openChannel;
+    /** The increase and decrease pairs of {@link #pairChannel}; kept between frames so the components keep state. */
+    private final List<Pair> pairs = new ArrayList<>(2);
+    private GyroLinkChannel pairChannel;
+    private InventoryGrid inventory;
+
+    GyroLinkPage(FrequencySender frequencySender) {
+        this.frequencySender = frequencySender;
+    }
+
+    void reset() {
+        open(null);
+    }
+
+    /** Opens a channel's section, or closes the open one when {@code channel} is null. */
+    void open(GyroLinkChannel channel) {
         openChannel = channel;
-        closePicker();
-        if (pickSlot >= 0 && pickSlot < GyroLinkConfig.SLOTS) {
-            togglePicker(channel, pickSlot);
+        if (channel != pairChannel) {
+            // A discarded slot may still hold the keyboard focus, so it must stop reacting to Delete.
+            pairs.forEach(pair -> pair.slots.setEnabled(false));
+            pairs.clear();
+            pairChannel = null;
         }
     }
 
-    boolean isPicking() {
-        return picker != null;
-    }
+    /**
+     * One direction's slot pair. It reports the player's changes and takes the server's values only when those
+     * change, so a refresh that left before a choice was applied does not undo it on screen.
+     */
+    static final class Pair {
+        final RedstoneLinkFrequencySlots slots = new RedstoneLinkFrequencySlots();
+        private final int firstSlot;
+        private final ItemStack[] shown = {ItemStack.EMPTY, ItemStack.EMPTY};
+        private final ItemStack[] server = {ItemStack.EMPTY, ItemStack.EMPTY};
+        private boolean syncing;
 
-    private void closePicker() {
-        pickChannel = null;
-        pickSlot = -1;
-        picker = null;
+        Pair(GyroLinkChannel channel, int firstSlot, FrequencySender sender) {
+            this.firstSlot = firstSlot;
+            slots.setOnFrequencyChanged((first, second) -> {
+                if (syncing) {
+                    return;
+                }
+                ItemStack[] now = {first, second};
+                for (int index = 0; index < 2; index++) {
+                    if (!ItemStack.matches(shown[index], now[index])) {
+                        shown[index] = now[index];
+                        sender.send(channel, firstSlot + index, now[index]);
+                    }
+                }
+            });
+        }
+
+        void sync(List<ItemStack> frequencies) {
+            ItemStack first = frequencies.get(firstSlot);
+            ItemStack second = frequencies.get(firstSlot + 1);
+            if (ItemStack.matches(server[0], first) && ItemStack.matches(server[1], second)) {
+                return;
+            }
+            server[0] = shown[0] = first.copy();
+            server[1] = shown[1] = second.copy();
+            syncing = true;
+            try {
+                slots.setFrequency(first, second);
+            } finally {
+                syncing = false;
+            }
+        }
     }
 
     // --- Pure helpers (tested without a game window) ---
@@ -140,7 +188,6 @@ final class GyroLinkPage {
     }
 
     void build(GyroHudPanel panel, GyroControllerScreenPayload payload, boolean shift, Sender sender, Runnable back) {
-        this.sender = sender;
         panel.buttons(List.of(tr(KEY + "back")), List.of(() -> {
             reset();
             back.run();
@@ -153,10 +200,8 @@ final class GyroLinkPage {
             }
             LinkView view = found.get();
             boolean open = channel == openChannel;
-            panel.choice(tr(KEY + "channel." + channel.id()), channelNote(channel, view), open, true, () -> {
-                openChannel = open ? null : channel;
-                closePicker();
-            });
+            panel.choice(tr(KEY + "channel." + channel.id()), channelNote(channel, view), open, true,
+                    () -> open(open ? null : channel));
             if (open) {
                 buildChannel(panel, payload, channel, view, shift, sender);
             }
@@ -172,15 +217,19 @@ final class GyroLinkPage {
 
     private void buildChannel(GyroHudPanel panel, GyroControllerScreenPayload payload, GyroLinkChannel channel,
                               LinkView view, boolean shift, Sender sender) {
-        List<ItemStack> frequencies = view.frequencies();
-        panel.linkSlots(tr(KEY + "increase"), frequencies.get(0), frequencies.get(1), view.increase(),
-                selectedIn(channel, 0), tr(KEY + "slot_hint"), () -> togglePicker(channel, 0), () -> togglePicker(channel, 1));
-        panel.linkSlots(tr(KEY + "decrease"), frequencies.get(2), frequencies.get(3), view.decrease(),
-                selectedIn(channel, 2), tr(KEY + "slot_hint"), () -> togglePicker(channel, 2), () -> togglePicker(channel, 3));
-
-        if (pickChannel == channel && picker != null) {
-            buildPicker(panel, channel, sender);
+        if (pairChannel != channel) {
+            pairChannel = channel;
+            pairs.add(new Pair(channel, 0, frequencySender));
+            pairs.add(new Pair(channel, 2, frequencySender));
         }
+        pairs.forEach(pair -> pair.sync(view.frequencies()));
+        panel.linkSlots(tr(KEY + "increase"), pairs.get(0).slots, view.increase(), tr(KEY + "slot_hint"));
+        panel.linkSlots(tr(KEY + "decrease"), pairs.get(1).slots, view.decrease(), tr(KEY + "slot_hint"));
+        panel.section(tr(KEY + "section.inventory"), tr(KEY + "info.inventory"));
+        if (inventory == null) {
+            inventory = InventoryGrid.playerInventory();
+        }
+        panel.inventory(inventory);
 
         double step = view.step();
         double base = baseValue(payload, channel);
@@ -193,64 +242,6 @@ final class GyroLinkPage {
         int net = view.increase() - view.decrease();
         panel.row(tr(KEY + "output"), channel.formatValue(view.effective()),
                 net != 0 ? GyroTheme.BRASS_BRIGHT : GyroHudPanel.palette().text(), null);
-        panel.buttons(List.of(tr(KEY + "clear")), List.of(() -> {
-            closePicker();
-            sender.send("link_clear", 0, 0, channel.id());
-        }));
-    }
-
-    /** Which slot of the pair starting at {@code firstSlot} is being picked: 0, 1, or -1 for neither. */
-    private int selectedIn(GyroLinkChannel channel, int firstSlot) {
-        if (pickChannel != channel || picker == null) {
-            return -1;
-        }
-        int offset = pickSlot - firstSlot;
-        return offset == 0 || offset == 1 ? offset : -1;
-    }
-
-    private void togglePicker(GyroLinkChannel channel, int slot) {
-        if (picker != null && pickChannel == channel && pickSlot == slot) {
-            closePicker();
-            return;
-        }
-        pickChannel = channel;
-        pickSlot = slot;
-        // PICKER mode only works inside R-Ui's own UiScreen (it reads the vanilla container slots); this screen
-        // forwards the mouse to the grid itself, so the grid has to report raw interactions (CUSTOM mode).
-        picker = InventoryGrid.playerInventory()
-                .setInteractionMode(InventoryGrid.InteractionMode.CUSTOM)
-                .setOnInteraction(event -> {
-                    if (event.action() == InventoryGrid.Action.RELEASE && event.slotIndex() >= 0) {
-                        pick(inventoryIndex(event.slotIndex()), event.stack());
-                    }
-                });
-    }
-
-    /**
-     * The player inventory grid lists the 27 main slots first and the hotbar last, while the server reads
-     * {@code Inventory} indices (hotbar 0..8, main 9..35). Converts the grid's display index to the latter.
-     */
-    static int inventoryIndex(int displayIndex) {
-        return displayIndex < 27 ? displayIndex + 9 : displayIndex - 27;
-    }
-
-    private void pick(int inventoryIndex, ItemStack stack) {
-        if (pickChannel == null || stack == null || stack.isEmpty()) {
-            return;
-        }
-        sender.send("link_slot", inventoryIndex, 0, pickChannel.id() + ":" + pickSlot);
-        closePicker();
-    }
-
-    private void buildPicker(GyroHudPanel panel, GyroLinkChannel channel, Sender sender) {
-        int slot = pickSlot;
-        panel.section(tr(KEY + "section.pick", tr(KEY + (GyroLinkConfig.Direction.ofSlot(slot)
-                == GyroLinkConfig.Direction.INCREASE ? "increase" : "decrease")).toLowerCase(java.util.Locale.ROOT)),
-                tr(KEY + "info.pick"));
-        panel.inventory(picker);
-        panel.buttons(List.of(tr(KEY + "pick_empty"), tr(KEY + "pick_cancel")), List.of(() -> {
-            sender.send("link_slot", -1, 0, channel.id() + ":" + slot);
-            closePicker();
-        }, this::closePicker));
+        panel.buttons(List.of(tr(KEY + "clear")), List.of(() -> sender.send("link_clear", 0, 0, channel.id())));
     }
 }

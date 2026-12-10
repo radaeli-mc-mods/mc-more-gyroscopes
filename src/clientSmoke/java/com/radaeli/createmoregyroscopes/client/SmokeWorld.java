@@ -190,7 +190,7 @@ final class SmokeWorld {
         shot(mc, 1118, "gyro-controller-ui-advanced.png");
         if (ticks == 1120) {
             GyroscopeScreens.setControllerAdvanced(false);
-            ClientSmokeCheck.require(GyroscopeScreens.showControllerLinks("target_x", -1),
+            ClientSmokeCheck.require(GyroscopeScreens.showControllerLinks("target_x"),
                     "controller links page opens on the open controller screen");
         }
         if (ticks == 1121) {
@@ -248,23 +248,33 @@ final class SmokeWorld {
             run(server, level -> level.getServer().getPlayerList().getPlayers().getFirst().getInventory()
                     .setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENDER_PEARL)));
         }
-        if (ticks == 1128) GyroscopeScreens.showControllerLinks("target_x", 1);
-        shot(mc, 1131, "gyro-controller-ui-links-picker.png");
+        if (ticks == 1128) GyroscopeScreens.showControllerLinks("target_x");
         if (ticks == 1132) {
-            // A real click on hotbar slot 1 of the picker grid: press and release over the same slot.
-            ClientSmokeCheck.require(GyroscopeScreens.clickControllerPickerHotbarSlot(),
-                    "picker grid consumes a click on a slot");
+            // A real drag from hotbar slot 1 of the inventory onto the second increase frequency slot.
+            ClientSmokeCheck.require(GyroscopeScreens.dragHotbarToFrequencySlot(1),
+                    "an inventory item drags onto a frequency slot");
         }
+        shot(mc, 1133, "gyro-controller-ui-links-frequency.png");
         if (ticks == 1134) {
             run(server, level -> {
                 var subCtrl = GyroscopeController.findActiveController(powered);
                 var picked = subCtrl.links().channel(com.radaeli.createmoregyroscopes.gyroscope.GyroLinkChannel.TARGET_X)
                         .frequency(1);
                 ClientSmokeCheck.require(picked.is(net.minecraft.world.item.Items.ENDER_PEARL),
-                        "clicking a picker slot stores that item as the link frequency (got " + picked + ")");
+                        "dragging an inventory item stores it as the link frequency (got " + picked + ")");
             });
         }
         if (ticks == 1136) {
+            ClientSmokeCheck.require(GyroscopeScreens.rightClickFrequencySlot(1),
+                    "a right click on a frequency slot is taken");
+        }
+        if (ticks == 1138) {
+            run(server, level -> ClientSmokeCheck.require(GyroscopeController.findActiveController(powered).links()
+                            .channel(com.radaeli.createmoregyroscopes.gyroscope.GyroLinkChannel.TARGET_X)
+                            .frequency(1).isEmpty(),
+                    "a right click empties the link frequency"));
+        }
+        if (ticks == 1140) {
             mc.setScreen(null);
             ClientSmokeCheck.finish(mc);
         }

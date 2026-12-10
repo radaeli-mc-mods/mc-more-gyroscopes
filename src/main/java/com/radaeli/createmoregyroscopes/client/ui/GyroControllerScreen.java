@@ -5,6 +5,8 @@ import com.radaeli.createmoregyroscopes.gyroscope.GyroLinkChannel;
 import com.radaeli.createmoregyroscopes.gyroscope.GyroProfile;
 import com.radaeli.createmoregyroscopes.network.GyroControllerActionPayload;
 import com.radaeli.createmoregyroscopes.network.GyroControllerScreenPayload;
+import com.radaeli.createmoregyroscopes.network.GyroLinkFrequencyPayload;
+import com.radaeli.ruilib.ui.Bounds;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.List;
@@ -13,6 +15,7 @@ import java.util.function.Consumer;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -33,18 +36,21 @@ public final class GyroControllerScreen extends GyroHudScreen {
     private final Consumer<GyroControllerActionPayload> sender;
     private GyroControllerScreenPayload payload;
     private Tab tab = Tab.ATTITUDE;
-    private final GyroLinkPage linkPage = new GyroLinkPage();
+    private final GyroLinkPage linkPage = new GyroLinkPage(this::sendFrequency);
     private boolean linksOpen = false;
+    private final Consumer<GyroLinkFrequencyPayload> frequencySender;
     private int ticks;
 
     public GyroControllerScreen(GyroControllerScreenPayload payload) {
-        this(payload, PacketDistributor::sendToServer);
+        this(payload, PacketDistributor::sendToServer, PacketDistributor::sendToServer);
     }
 
-    GyroControllerScreen(GyroControllerScreenPayload payload, Consumer<GyroControllerActionPayload> sender) {
+    GyroControllerScreen(GyroControllerScreenPayload payload, Consumer<GyroControllerActionPayload> sender,
+                         Consumer<GyroLinkFrequencyPayload> frequencySender) {
         super(Component.translatable("block.create_more_gyroscopes.gyro_controller"));
         this.payload = payload;
         this.sender = sender;
+        this.frequencySender = frequencySender;
     }
 
     static boolean isAdvancedMode() {
@@ -56,9 +62,9 @@ public final class GyroControllerScreen extends GyroHudScreen {
     }
 
     /** Jumps to the Redstone Links page with one channel opened (used by the client smoke test). */
-    void showLinks(GyroLinkChannel channel, int pickSlot) {
+    void showLinks(GyroLinkChannel channel) {
         linksOpen = true;
-        linkPage.open(channel, pickSlot);
+        linkPage.open(channel);
         resetScroll();
     }
 
@@ -72,6 +78,7 @@ public final class GyroControllerScreen extends GyroHudScreen {
 
     @Override
     public void tick() {
+        super.tick();
         if (++ticks % (linksOpen ? LINK_REFRESH_TICKS : REFRESH_TICKS) == 0) {
             send("refresh", 0, 0.0, "");
         }
@@ -79,6 +86,16 @@ public final class GyroControllerScreen extends GyroHudScreen {
 
     private void send(String action, int intValue, double doubleValue, String stringValue) {
         sender.accept(new GyroControllerActionPayload(payload.position(), action, intValue, doubleValue, stringValue));
+    }
+
+    private void sendFrequency(GyroLinkChannel channel, int slot, ItemStack stack) {
+        frequencySender.accept(new GyroLinkFrequencyPayload(payload.position(), channel.id(), slot, stack));
+    }
+
+    /** JEI keeps clear of the panel on the links page, so its items can be dragged onto the frequency slots. */
+    @Override
+    public Bounds jeiGuiBounds() {
+        return linksOpen ? panelBounds() : super.jeiGuiBounds();
     }
 
     @Override

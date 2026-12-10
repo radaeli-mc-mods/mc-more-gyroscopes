@@ -18,7 +18,8 @@
       "dependencies": [
         "create(required){curseforge:328085}",
         "sable(required){curseforge:1312371}",
-        "aeronautics_bundled(required){curseforge:676721}"
+        "aeronautics_bundled(required){curseforge:676721}",
+        "r_ui_lib(required){curseforge:1731287}"
       ]
     }
   ]

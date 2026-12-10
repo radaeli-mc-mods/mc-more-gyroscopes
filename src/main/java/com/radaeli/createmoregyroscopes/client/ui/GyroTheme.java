@@ -36,7 +36,7 @@ public final class GyroTheme {
     public static final int GREEN = 0xFF8CC084, REDSTONE = 0xFFE5534B;
 
     public static final UiPalette PALETTE = new UiPalette(
-            0xD0101012,             // screen
+            0x00000000,             // screen: none, the vanilla backdrop already dims the world
             0xF4262629,             // panel: graphite iron, almost opaque
             IRON_3,                 // card
             IRON_7,                 // border

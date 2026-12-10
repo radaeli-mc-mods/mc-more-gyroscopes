@@ -28,20 +28,20 @@ public final class GyroscopeScreens {
     }
 
     /** Shows the open Gyro Controller screen's Redstone Links page on {@code channelId}; for the client smoke test. */
-    public static boolean showControllerLinks(String channelId, int pickSlot) {
+    public static boolean showControllerLinks(String channelId) {
         var channel = com.radaeli.createmoregyroscopes.gyroscope.GyroLinkChannel.parse(channelId);
         if (channel.isPresent() && Minecraft.getInstance().screen instanceof GyroControllerScreen open) {
-            open.showLinks(channel.get(), pickSlot);
+            open.showLinks(channel.get());
             return true;
         }
         return false;
     }
 
     /**
-     * Presses and releases the mouse over the first hotbar slot of the open picker grid, exactly where a player's
-     * click would land; for the client smoke test. Returns whether the grid took the click.
+     * Drags the first hotbar slot of the open inventory onto one increase frequency slot (0 or 1), with the mouse
+     * events a player's drag would send; for the client smoke test. Returns whether the screen took both.
      */
-    public static boolean clickControllerPickerHotbarSlot() {
+    public static boolean dragHotbarToFrequencySlot(int slot) {
         if (!(Minecraft.getInstance().screen instanceof GyroHudScreen screen)) {
             return false;
         }
@@ -49,11 +49,34 @@ public final class GyroscopeScreens {
             if (widget.component() instanceof com.radaeli.ruilib.ui.InventoryGrid grid) {
                 var b = grid.bounds();
                 double x = b.x() + grid.slotSize() / 2.0, y = b.y() + b.height() - grid.slotSize() / 2.0;
-                boolean pressed = screen.mouseClicked(x, y, 0);
-                return screen.mouseReleased(x, y, 0) && pressed;
+                var target = frequencySlot(screen, slot);
+                return target != null && screen.mouseClicked(x, y, 0)
+                        && screen.mouseReleased(target.centerX(), target.centerY(), 0);
             }
         }
         return false;
+    }
+
+    /** Right-clicks one increase frequency slot, which empties it; for the client smoke test. */
+    public static boolean rightClickFrequencySlot(int slot) {
+        if (!(Minecraft.getInstance().screen instanceof GyroHudScreen screen)) {
+            return false;
+        }
+        var target = frequencySlot(screen, slot);
+        if (target == null) {
+            return false;
+        }
+        boolean pressed = screen.mouseClicked(target.centerX(), target.centerY(), 1);
+        return screen.mouseReleased(target.centerX(), target.centerY(), 1) && pressed;
+    }
+
+    private static com.radaeli.ruilib.ui.Bounds frequencySlot(GyroHudScreen screen, int slot) {
+        for (var widget : screen.panelWidgets()) {
+            if (widget.component() instanceof com.radaeli.ruilib.compat.create.RedstoneLinkFrequencySlots pair) {
+                return pair.quickFillSlots().get(slot).bounds();
+            }
+        }
+        return null;
     }
 
     public static void setControllerAdvanced(boolean advanced) {
