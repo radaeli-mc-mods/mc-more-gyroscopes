@@ -61,7 +61,8 @@ public final class ClientSmokeCheck {
                 if(variant==GyroVariant.MINI || variant==GyroVariant.SLAB) {
                     var mount=((GyroBlock)block).mountDirection(state);
                     var offset=GyroscopePose.rotorOffset(variant,mount);
-                    actual=actual.minmax(bakedBounds(GyroscopePartialModels.rotor(variant).get(),null,offset));
+                    var rest=GyroscopePose.rotorRest(variant,mount,new org.joml.Quaternionf());
+                    actual=actual.minmax(bakedBounds(GyroscopePartialModels.rotor(variant).get(),null,offset,rest));
                 }
                 require(close(expected,actual),"baked bounds "+state+" expected "+expected+" got "+actual);
                 var be=new GyroscopeBlockEntity(GyroscopeRegistry.GYROSCOPE_ENTITY.get(),BlockPos.ZERO,state);
@@ -115,15 +116,21 @@ public final class ClientSmokeCheck {
     }
 
     private static AABB bakedBounds(net.minecraft.client.resources.model.BakedModel model,BlockState state,org.joml.Vector3f offset) {
+        return bakedBounds(model,state,offset,new org.joml.Quaternionf());
+    }
+
+    /** Model bounds after turning it about the block centre (the rotor's rest attitude) and moving it by offset. */
+    private static AABB bakedBounds(net.minecraft.client.resources.model.BakedModel model,BlockState state,org.joml.Vector3f offset,org.joml.Quaternionf turn) {
         double[] min={9,9,9}, max={-9,-9,-9};
         var sides=new ArrayList<net.minecraft.core.Direction>(List.of(net.minecraft.core.Direction.values()));
         sides.add(null);
         for(var side:sides) {
             for(var quad:model.getQuads(state,side,RandomSource.create())) {
                 int[] data=quad.getVertices();
-                for(int vertex=0;vertex<4;vertex++) for(int axis=0;axis<3;axis++) {
-                    float value=Float.intBitsToFloat(data[vertex*8+axis])+offset.get(axis);
-                    min[axis]=Math.min(min[axis],value); max[axis]=Math.max(max[axis],value);
+                for(int vertex=0;vertex<4;vertex++) {
+                    var p=new org.joml.Vector3f(Float.intBitsToFloat(data[vertex*8]),Float.intBitsToFloat(data[vertex*8+1]),Float.intBitsToFloat(data[vertex*8+2]));
+                    p.sub(.5f,.5f,.5f).rotate(turn).add(.5f,.5f,.5f).add(offset);
+                    for(int axis=0;axis<3;axis++) { min[axis]=Math.min(min[axis],p.get(axis)); max[axis]=Math.max(max[axis],p.get(axis)); }
                 }
             }
         }

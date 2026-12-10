@@ -200,9 +200,12 @@ no centro do bloco em todos os mounts: o exportador usa `ROTOR_DROP = 0` e `Gyro
 para o mini, como no inline. Com o pé de 2 px em volta de todo o anel, o rotor não cabe mais em 8 px de altura:
 centrado em y 7 a folga cairia para 0,93 px, por isso o rotor subiu para y 8.
 
-As formas de seleção/colisão cobrem pé e rotor em repouso: **8×10×8 px** no chão/teto. Na parede o rotor continua
-vertical, então a envoltória mede 12 px no eixo de montagem, com seção de 8×8 px. A rotação pode ultrapassar a
-envoltória de repouso; o mecanismo permanece dentro da célula de bloco.
+O rotor gira junto com o mount (`GyroscopePose.rotorRest`): em repouso o eixo dele fica alinhado com o shaft em
+qualquer face, e a compensação do cardan atua por cima dessa atitude. Antes ele ficava sempre deitado. Na parede,
+o shaft horizontal entrava pela lateral do aro, e com o aro de 4 px (a mesma seção 4×4 do shaft) o shaft parecia
+furar o volante. As formas de seleção/colisão cobrem pé e rotor em repouso: **8×8×10 px** em todas as faces, com
+10 px no eixo de montagem. A rotação pode ultrapassar a envoltória de repouso; o mecanismo permanece dentro da
+célula de bloco.
 
 Os indicadores X/Z continuam nos quatro lados do pé, x 5..11, y 0..1, sobre a ranhura pintada abaixo do lábio.
 

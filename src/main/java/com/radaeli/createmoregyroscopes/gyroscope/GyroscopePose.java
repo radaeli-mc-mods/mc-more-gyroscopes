@@ -36,6 +36,14 @@ public final class GyroscopePose {
         return new Vector3f(0.5F).add(rotorOffset(variant, mount));
     }
 
+    /**
+     * Rotor attitude at rest, before spin and gimbal compensation. The mini mounts on any face, so its rotor turns
+     * with the mount and stays coaxial with Create's shaft; the floor/ceiling variants keep their upright rotor.
+     */
+    public static Quaternionf rotorRest(GyroVariant variant, Direction mount, Quaternionf dest) {
+        return variant == GyroVariant.MINI ? mount(mount, dest) : dest.identity();
+    }
+
     /** The inline rotor is fixed to its shaft; every other rotor holds its attitude against the ship. */
     public static boolean isGimballed(GyroVariant variant) { return variant != GyroVariant.INLINE; }
 

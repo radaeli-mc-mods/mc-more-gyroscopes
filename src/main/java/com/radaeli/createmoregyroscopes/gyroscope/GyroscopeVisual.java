@@ -32,6 +32,7 @@ public class GyroscopeVisual extends AbstractBlockEntityVisual<GyroscopeBlockEnt
    private final FlatLit[] lit;
    private final Quaternionf compensation = new Quaternionf();
    private final Quaternionf spin = new Quaternionf();
+   private final Quaternionf rest = new Quaternionf();
    private final Quaternionf rotorOrientation = new Quaternionf();
    private final Quaternionf shaftOrientation = new Quaternionf();
 
@@ -39,6 +40,7 @@ public class GyroscopeVisual extends AbstractBlockEntityVisual<GyroscopeBlockEnt
       super(ctx, be, partialTick);
       this.variant = be.variant();
       this.mount = ((GyroBlock)be.getBlockState().getBlock()).mountDirection(be.getBlockState());
+      GyroscopePose.rotorRest(this.variant, this.mount, this.rest);
       Vector3f offset = GyroscopePose.rotorOffset(this.variant, this.mount);
       this.rotor = ((OrientedInstance)this.instancerProvider()
             .instancer(InstanceTypes.ORIENTED, Models.partial(GyroscopePartialModels.rotor(this.variant)))
@@ -79,7 +81,7 @@ public class GyroscopeVisual extends AbstractBlockEntityVisual<GyroscopeBlockEnt
       float shaftAngle = KineticBlockEntityRenderer.getAngleForBe(this.blockEntity, this.pos, axis);
       this.computeCompensation(partialTick, this.compensation);
       GyroscopePose.rotorSpin(this.variant, this.blockState, (float)Math.toRadians(flywheelAngle), shaftAngle, this.spin);
-      this.compensation.mul(this.spin, this.rotorOrientation);
+      this.compensation.mul(this.rest, this.rotorOrientation).mul(this.spin);
       this.rotor.rotation(this.rotorOrientation).setChanged();
 
       for (int i = 0; i < this.shafts.length; i++) {

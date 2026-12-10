@@ -131,7 +131,7 @@ class GyroscopeVariantTest {
             var mount = clicked.getOpposite();
             assertEquals(mount, state.getValue(MiniGyroscopeBlock.FACING));
             var box = bounds(state);
-            int depth = mount.getAxis() == Direction.Axis.Y ? 10 : 12;
+            int depth = 10;
             assertEquals(8 * depth * 8 / 4096.0, box.getXsize() * box.getYsize() * box.getZsize(), 1e-9);
             assertEquals(depth / 16.0, box.max(mount.getAxis()) - box.min(mount.getAxis()), 1e-9);
             // The box touches the support face and is centered on the other two axes.
@@ -209,6 +209,10 @@ class GyroscopeVariantTest {
                 assertTrue(offset.distance(mount.step().mul(toMount)) < 1e-6);
                 assertTrue(GyroscopePose.compensationPivot(variant, mount).distance(offset.add(.5f, .5f, .5f)) < 1e-6);
                 assertArrayEquals(new Direction[]{mount}, GyroscopePose.visibleShafts(variant, mount));
+                // The mini rotor turns with its mount, so its spin axis always runs along the shaft.
+                var axis = new Vector3f(0, -1, 0).rotate(GyroscopePose.rotorRest(variant, mount, new Quaternionf()));
+                var expected = variant == GyroVariant.MINI ? mount.step() : new Vector3f(0, -1, 0);
+                assertTrue(axis.distance(expected) < 1e-5, variant + " " + mount + " rotor axis");
             }
         }
         // The standard rotor rides 2 px above its model (rim y 9..12) and also turns about its own centre.

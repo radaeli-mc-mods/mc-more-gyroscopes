@@ -25,7 +25,8 @@ const mini = ({ spin = 0, tilt = 0, mount = 'down', connected = false } = {}) =>
   const rotor = modelQuads({ model: 'mini_gyroscope/rotor' });
   const shaft = transform(modelQuads({ json: reference('shaft_half'), x: -90 }), p => orient([p[0], p[1]*6/8, p[2]]));
   return [...frame, ...transform(strips, orient), ...transform(rotor, p => {
-    let q = rotate(p, 'y', spin).map((v, i) => v + offset[i]);
+    // The rotor turns with its mount (GyroscopePose.rotorRest), coaxial with the shaft.
+    let q = orient(rotate(p, 'y', spin)).map((v, i) => v + offset[i]);
     return rotate(q, 'z', tilt, pivot);
   }), ...shaft, ...(connected ? modelQuads({ json: reference('shaft'), at: [0, -1, 0] }) : [])];
 };

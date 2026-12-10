@@ -55,6 +55,7 @@ public class GyroscopeRenderer extends SafeBlockEntityRenderer<GyroscopeBlockEnt
 
          CachedBuffers.partial(GyroscopePartialModels.rotor(variant), state)
             .translate(0.5F + offset.x, 0.5F + offset.y, 0.5F + offset.z)
+            .rotate(GyroscopePose.rotorRest(variant, mount, new Quaternionf()))
             .rotate(spin)
             .translate(-0.5F, -0.5F, -0.5F)
             .light(light)

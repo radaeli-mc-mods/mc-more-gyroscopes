@@ -15,8 +15,9 @@ is copied into our assets or source.
 The rotor's spherical sweep is √24 ≈ 4.899 px. The closest fixed point, the inner top edge of the foot, is
 √45 ≈ 6.708 px away, leaving **1.809 px**, including full attitude compensation on every mount.
 
-Selection/collision covers the foot and neutral rotor together. On a floor/ceiling this is 8×10×8 px. On walls,
-the rotor remains upright, so the envelope is 12 px deep along the mounting axis with an 8×8 px cross-section.
+The rotor turns with its mount (`GyroscopePose.rotorRest`), so at rest it is coaxial with the shaft on every face,
+and gimbal compensation applies on top of that attitude. Selection/collision covers the foot and neutral rotor
+together: 10 px along the mounting axis with an 8×8 px cross-section, on every face.
 The rotor can extend beyond its neutral outline while turning, and remains within the block cell.
 
 ell.
