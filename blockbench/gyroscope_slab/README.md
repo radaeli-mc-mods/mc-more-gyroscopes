@@ -2,7 +2,9 @@
 
 The [visual design guide](../../docs/visual-design-guide.md) specifies line **B, armoured housing**. The
 16×8×16 px half-block frame has four riveted corners and four 8×4 px inspection windows. Its open well
-frames a stepped brass rotor with an iron hub. The shaft connection is visible through the windows and
+frames a stepped brass rotor: a 2 px rim closed into an octagon by four brass counterweights, 2 px spokes
+and an iron hub with brass bushing faces (13 cubes, design review of 2026-12-10). A taller or wider rim would
+break the 1 px clearance to the riveted corners. The shaft connection is visible through the windows and
 through a 6×6 px mounting socket with a brass lip.
 
 The source is floor-mounted. The ceiling blockstate flips the housing, while `GyroscopePose` places the
@@ -20,6 +22,7 @@ over the four sill grooves at y 1..2.
 | --- | --- |
 | `gyroscope_slab.bbmodel` | Java Block source with Box UV off, 32 px resolution and three original embedded textures. |
 | `create-base-model.mjs` | First bootstrap. It refuses to overwrite the saved source. |
+| `heavy-rotor-revision.mjs` | One-time guarded revision of the 18 + 9 cube source: counterweights and hub bushings. Refuses to run again. |
 | `export-assets.mjs` | Mechanical export of the base, rotor, indicator and three PNGs. |
 | `render-preview.mjs` | Review renders covering the well, windows, socket, tilt, floor and ceiling mounts, and industrial iron comparison. |
 

@@ -54,9 +54,10 @@ class GyroscopeResourcesTest {
         assertTrue(mineable.contains(ctrlId),ctrlId);
     }
     @Test void compactRotorsHaveOnePixelOfClearanceFromEveryFixedPartOnEveryMount() throws Exception {
-        // Heavy mini rotor (guide §13): 4 px rim closed by counterweights, 13 cubes like the inline flywheel.
+        // Rotor mass (guide §3): rim, four counterweights, four spokes and hub, 13 cubes like the inline flywheel.
+        // The mini's rim is 4 px tall; the slab's stays 2 px, limited by the clearance to its riveted corners.
         assertGimballedClearance(GyroVariant.MINI, 13, Math.sqrt(24), Direction.values());
-        assertGimballedClearance(GyroVariant.SLAB, 10, Math.sqrt(21), Direction.DOWN, Direction.UP);
+        assertGimballedClearance(GyroVariant.SLAB, 13, Math.sqrt(21), Direction.DOWN, Direction.UP);
     }
 
     private static void assertGimballedClearance(GyroVariant variant, int rotorBudget, double sweep, Direction... mounts) throws Exception {

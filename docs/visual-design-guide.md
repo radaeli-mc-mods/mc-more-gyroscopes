@@ -49,7 +49,7 @@ com prós, contras e como resolve os princípios 2 e 3, e deixe o usuário escol
 - **Massa do rotor** (review de design de 2026-12-10): o rotor tem que pesar mais que a estrutura que o segura.
   Feche o octógono com **contrapesos** de latão nos degraus do chanfro, para o aro não ler como quatro peças soltas.
   Use **raios de 2 px de altura** e um **cubo de ferro com buchas de latão** (topo e base pintados). Dê ao aro a
-  maior altura que a folga do rotor permitir; a regra de folga sempre vence. O inline e o mini já seguem isso.
+  maior altura que a folga do rotor permitir; a regra de folga sempre vence. O inline, o mini e o slab já seguem isso.
 - **Faixa de redstone:** a entrada X/Z. Fica sobre uma ranhura escura pintada na peça da base.
 
 ## 4. Materiais e paleta
@@ -82,7 +82,7 @@ Ficam fora da paleta: cores saturadas, prata fria como material dominante e text
 - **Faces compostas:** a pintura é feita por face da montagem inteira (topo da base, face do shaft, laterais da
   moldura, aro do rotor), e cada cubo usa o pedaço que cobre. Assim vigas, colares e aros leem como peças contínuas.
 - **Orçamento:** cerca de 20 cubos para a parte fixa e 10 para o rotor, no máximo. O normal tem 20 + 9. Um rotor
-  com massa (aro, 4 contrapesos, 4 raios e cubo) pode ter **13 cubos**, como o inline e o mini.
+  com massa (aro, 4 contrapesos, 4 raios e cubo) pode ter **13 cubos**, como o inline, o mini e o slab.
 - **Folga do rotor:** o rotor fica em cardan, ou seja, se mantém nivelado enquanto a nave inclina. Calcule o raio de
   varredura (o canto mais distante do eixo) e mantenha **pelo menos 1 px** até as estruturas fixas. No normal, a
   varredura é de ≈ 7,2 px e os cantos internos das colunas ficam a 8,5 px do eixo. O rotor gira em torno do próprio
@@ -249,8 +249,14 @@ O modelo está em mount `DOWN` e a carcaça gira 180° sobre X no teto.
 | Cantos rebitados | 4 | Seção 4×4 px, y 0..8 |
 | Soleiras e bordas do poço | 8 | Seção 2×2 px, y 0..2 e 6..8, deixando janelas de 8×4 px |
 | Fundo e encaixe | 6 | y 0..1, furo x/z 5..11 e anel de latão voltado ao mount |
-| Aro e raios | 8 | Aro externo de 8×8 px, chanfros em degrau de 2 px, y 5..7 |
-| Cubo | 1 | Ferro, x/z 6..10, y 4..8, centro (8, 6, 8) |
+| Aro e raios | 8 | Aro externo de 8×8 px, chanfros em degrau de 2 px, y 5..7; raios de 2 px de altura |
+| Contrapesos | 4 | Colunas de latão 1×2×1 px nos degraus do chanfro (x/z 5..6 e 10..11), fechando o octógono |
+| Cubo | 1 | Ferro, x/z 6..10, y 4..8, com buchas de latão no topo e na base, centro (8, 6, 8) |
+
+Review de design de 2026-12-10: o rotor recebeu a massa da seção 3 (contrapesos e buchas). O aro **continua com
+2 px de altura e 8 px de largura**: com 4 px de altura a varredura seria √24 e, com 10 px de largura, √35, e as
+duas passam do limite de 1 px até os cantos rebitados (√32) e a borda do poço. Os contrapesos ficam a √19, dentro
+da varredura atual.
 
 O meio-shaft do Create tem 4 px de comprimento e conserva a seção 4×4. O rotor exporta em torno de (8, 8, 8)
 com `ROTOR_DROP = -2`. `GyroscopePose` desloca o rotor e o pivô 2 px em direção ao mount. A varredura esférica
