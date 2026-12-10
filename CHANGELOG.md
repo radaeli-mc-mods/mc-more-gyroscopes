@@ -1,10 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [0.3.0-beta.1] - 2026-12-10
 
 ### Added
 
-- **Redstone Link channels on the Gyro Controller** — A new Redstone Links page (behind one key on the main screen) wires Create Redstone Links to the controller's analog settings: target X and Z, X and Z stiffness, target heading and authority limit. Each channel has an increase and a decrease link (a pair of frequency items each) and its own step, the change per point of redstone power, with a live preview of the swing and the range it reaches. The wiring is saved with the controller; the stored setting is never overwritten, so releasing the signal restores it. The swashplate follows the applied target, and the main screen shows the applied value next to the stored one (for example `+12.0° → +22.0°`) while a link is moving it.
+- **Redstone Link control for the Gyro Controller** — A new Redstone Links page lets increase and decrease signals move the target tilt, stiffness, heading and strength limit, with a step per channel and a preview of the range. The swashplate and the main screen follow the signal, and your own setting returns when it stops.
 
 ## [0.2.0-beta.1] - 2026-12-09
 
