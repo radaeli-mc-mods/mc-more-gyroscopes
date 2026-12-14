@@ -25,7 +25,14 @@ class GyroscopeResourcesTest {
                 .sorted().collect(java.util.stream.Collectors.joining(","));
     }
     @Test void everyShapeHasStatesModelsLootRecipeMassAndMiningTag() throws Exception {
-        var masses=Map.of(GyroVariant.STANDARD,4.0,GyroVariant.SLAB,2.0,GyroVariant.INLINE,3.0,GyroVariant.MINI,1.0);
+        var masses=Map.of(
+                GyroVariant.STANDARD,4.0,
+                GyroVariant.SLAB,2.0,
+                GyroVariant.INLINE,3.0,
+                GyroVariant.MINI,1.0,
+                GyroVariant.ELECTRIC,4.5,
+                GyroVariant.PASSIVE,5.0,
+                GyroVariant.MINI_BATTERY,1.5);
         var mineable=json("data/minecraft/tags/block/mineable/pickaxe.json").getAsJsonArray("values").asList().stream().map(JsonElement::getAsString).collect(java.util.stream.Collectors.toSet());
         for(var holder:GyroscopeRegistry.blocks()) {
             var block=holder.get(); var variant=((GyroBlock)block).variant(); String name=variant.id; String id=NS+":"+name;
@@ -56,11 +63,20 @@ class GyroscopeResourcesTest {
     @Test void compactRotorsHaveOnePixelOfClearanceFromEveryFixedPartOnEveryMount() throws Exception {
         // Rotor mass (guide §3): rim, four counterweights, four spokes and hub, 13 cubes like the inline flywheel.
         // The mini's rim is 4 px tall; the slab's stays 2 px, limited by the clearance to its riveted corners.
-        assertGimballedClearance(GyroVariant.MINI, 13, Math.sqrt(24), Direction.values());
-        assertGimballedClearance(GyroVariant.SLAB, 13, Math.sqrt(21), Direction.DOWN, Direction.UP);
+        assertGimballedClearance(GyroVariant.MINI, 13, Math.sqrt(24), Set.of(), Direction.values());
+        assertGimballedClearance(GyroVariant.SLAB, 13, Math.sqrt(21), Set.of(), Direction.DOWN, Direction.UP);
+        // Non-kinetic M3 variants replace Create's external shaft with a central 2x2 internal spindle + bearing/motor collar.
+        // Every outer housing cube (including Electric's wound motor drum, Passive's floor & top bridge, Mini Battery's cap)
+        // must keep at least 1 px of full spherical clearance.
+        assertGimballedClearance(GyroVariant.ELECTRIC, 13, Math.sqrt(24),
+                Set.of("motor_collar", "spindle_low"), Direction.DOWN, Direction.UP);
+        assertGimballedClearance(GyroVariant.PASSIVE, 13, Math.sqrt(24),
+                Set.of("bearing_bot", "spindle_low", "spindle_top", "bearing_top"), Direction.DOWN, Direction.UP);
+        assertGimballedClearance(GyroVariant.MINI_BATTERY, 13, Math.sqrt(24),
+                Set.of("mini_motor", "spindle_low"), Direction.values());
     }
 
-    private static void assertGimballedClearance(GyroVariant variant, int rotorBudget, double sweep, Direction... mounts) throws Exception {
+    private static void assertGimballedClearance(GyroVariant variant, int rotorBudget, double sweep, Set<String> centralAxleParts, Direction... mounts) throws Exception {
         // A sphere covers every spin and attitude compensation, including when mounted on a wall.
         String models = "assets/" + NS + "/models/block/" + variant.id + "/";
         var rotor = json(models + "rotor.json").getAsJsonArray("elements");
@@ -83,6 +99,7 @@ class GyroscopeResourcesTest {
             var turn=GyroscopePose.mount(mount,new org.joml.Quaternionf());
             for(var element:frame) {
                 var part=element.getAsJsonObject();
+                if(part.has("name") && centralAxleParts.contains(part.get("name").getAsString())) continue;
                 var from=part.getAsJsonArray("from"); var to=part.getAsJsonArray("to");
                 var min=new org.joml.Vector3f(Float.POSITIVE_INFINITY);
                 var max=new org.joml.Vector3f(Float.NEGATIVE_INFINITY);
@@ -165,6 +182,9 @@ class GyroscopeResourcesTest {
     @Test void everyPartialModelExistsAndUsesNoUpstreamAssets() throws Exception {
         for(String model:List.of("gyroscope/base","gyroscope/flywheel","gyroscope/indicator","gyroscope_slab/base","gyroscope_slab/rotor","gyroscope_slab/indicator",
                 "inline_gyroscope/base","inline_gyroscope/rotor","inline_gyroscope/indicator","mini_gyroscope/base","mini_gyroscope/rotor","mini_gyroscope/indicator",
+                "electric_gyroscope/base","electric_gyroscope/rotor","electric_gyroscope/indicator","electric_gyroscope/led",
+                "passive_gyroscope/base","passive_gyroscope/rotor","passive_gyroscope/indicator",
+                "mini_battery_gyroscope/base","mini_battery_gyroscope/rotor","mini_battery_gyroscope/indicator","mini_battery_gyroscope/battery_segment",
                 "gyro_controller/base","gyro_controller/swashplate","gyro_controller/pushrod",
                 "gyro_controller/item")) {
             var data=json("assets/"+NS+"/models/block/"+model+".json");
@@ -191,8 +211,15 @@ class GyroscopeResourcesTest {
     @Test void shapeMultipliersHaveDefaultsAndBounds() {
         var config=CommentedConfig.inMemory(); GyroscopeConfig.SPEC.correct(config);
         assertFalse(config.contains("gyroscope.standard"),"The standard gyroscope is the unit of measure");
-        for(var variant:List.of(GyroVariant.SLAB,GyroVariant.INLINE,GyroVariant.MINI)) {
-            var minima=Map.of("authorityMultiplier",0.01,"stressMultiplier",0.0);
+        for(var variant:GyroVariant.values()) {
+            if(variant==GyroVariant.STANDARD) continue;
+            var minima=variant.isKinetic()
+                    ? Map.of("authorityMultiplier",0.01,"stressMultiplier",0.0)
+                    : Map.of("authorityMultiplier",0.01);
+            if(!variant.isKinetic()) {
+                assertFalse(config.contains("gyroscope."+variant.configKey+".stressMultiplier"),
+                        "Non-kinetic variant has no stressMultiplier: "+variant);
+            }
             for(var entry:minima.entrySet()) {
                 String key="gyroscope."+variant.configKey+"."+entry.getKey();
                 double expected=entry.getKey().startsWith("authority") ? variant.defaultAuthorityMultiplier : variant.defaultStressMultiplier;
@@ -205,6 +232,23 @@ class GyroscopeResourcesTest {
                 GyroscopeConfig.SPEC.correct(config);
             }
         }
+        // Electric & Mini Battery FE config defaults and bounds
+        assertEquals(20, ((Number)config.get("gyroscope.electric.maxFePerTick")).intValue());
+        assertEquals(2, ((Number)config.get("gyroscope.electric.idleFePerTick")).intValue());
+        assertEquals(500, ((Number)config.get("gyroscope.electric.bufferCapacity")).intValue());
+        assertTrue(((Number)config.get("gyroscope.electric.bufferCapacity")).intValue()
+                >= 10 * ((Number)config.get("gyroscope.electric.maxFePerTick")).intValue());
+
+        assertEquals(5, ((Number)config.get("gyroscope.mini_battery.maxFePerTick")).intValue());
+        assertEquals(1, ((Number)config.get("gyroscope.mini_battery.idleFePerTick")).intValue());
+        assertEquals(90_000, ((Number)config.get("gyroscope.mini_battery.batteryCapacity")).intValue());
+        assertEquals(GyroscopeConfig.DEFAULT_MINI_BATTERY_MAX_CHARGE_RATE, ((Number)config.get("gyroscope.mini_battery.maxChargeRate")).intValue());
+
+        // Only Mini Battery loot table preserves energy via copy_components
+        var miniBatteryLoot = assertDoesNotThrow(() -> json("data/"+NS+"/loot_table/blocks/mini_battery_gyroscope.json"));
+        assertTrue(miniBatteryLoot.toString().contains("create_more_gyroscopes:gyroscope_energy"));
+        var electricLoot = assertDoesNotThrow(() -> json("data/"+NS+"/loot_table/blocks/electric_gyroscope.json"));
+        assertFalse(electricLoot.toString().contains("gyroscope_energy"));
     }
     @Test void configurationDefaultsAndInvalidValueCorrectionMatchOriginalBounds() {
         var defaults=CommentedConfig.inMemory(); GyroscopeConfig.SPEC.correct(defaults);

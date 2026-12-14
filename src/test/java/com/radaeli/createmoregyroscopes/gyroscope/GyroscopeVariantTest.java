@@ -83,12 +83,28 @@ class GyroscopeVariantTest {
         var blocks = GyroscopeRegistry.blocks();
         assertEquals(GyroVariant.values().length, blocks.size());
         for (int i = 0; i < blocks.size(); i++) {
-            var state = blocks.get(i).get().defaultBlockState();
-            assertTrue(GyroscopeRegistry.GYROSCOPE_ENTITY.get().isValid(state));
-            var be = entity(state);
-            assertEquals(GyroVariant.values()[i], be.variant());
-            assertEquals(stress[i], be.calculateStressApplied());
             assertEquals(GyroscopeRegistry.items().get(i).get(), blocks.get(i).get().asItem());
+        }
+        var kinetic = GyroscopeRegistry.kineticBlocks();
+        assertEquals(stress.length, kinetic.size());
+        for (int i = 0; i < kinetic.size(); i++) {
+            var state = kinetic.get(i).get().defaultBlockState();
+            assertTrue(GyroscopeRegistry.GYROSCOPE_ENTITY.get().isValid(state));
+            assertFalse(GyroscopeRegistry.POWERED_GYROSCOPE_ENTITY.get().isValid(state));
+            var be = entity(state);
+            assertEquals(((GyroBlock) kinetic.get(i).get()).variant(), be.variant());
+            assertEquals(stress[i], be.calculateStressApplied());
+        }
+        var powered = GyroscopeRegistry.poweredBlocks();
+        assertEquals(3, powered.size());
+        for (var holder : powered) {
+            var block = holder.get();
+            var state = block.defaultBlockState();
+            assertFalse(block instanceof IRotate, "M3 non-kinetic variant must not implement IRotate: " + holder.getId());
+            assertFalse(GyroscopeRegistry.GYROSCOPE_ENTITY.get().isValid(state));
+            assertTrue(GyroscopeRegistry.POWERED_GYROSCOPE_ENTITY.get().isValid(state));
+            var be = new PoweredGyroBlockEntity(GyroscopeRegistry.POWERED_GYROSCOPE_ENTITY.get(), BlockPos.ZERO, state);
+            assertEquals(((GyroBlock) block).variant(), be.variant());
         }
     }
     @Test void slabStaysInsideItsHalfBlockOnBothMounts() {
@@ -235,6 +251,52 @@ class GyroscopeVariantTest {
                 var left = transform.transformPosition(new Vector3f(-2 / 16f, 0, 0));
                 var right = transform.transformPosition(new Vector3f(2 / 16f, 0, 0));
                 assertEquals(4 / 16f, left.distance(right), 1e-6, "Only the length shrinks");
+            }
+        }
+    }
+
+    @Test void miniBatterySticksToClickedFaceWith8x12x8BoundsAndNoShaft() {
+        var block = GyroscopeRegistry.MINI_BATTERY_GYROSCOPE.get();
+        var context = mock(BlockPlaceContext.class);
+        for (var clicked : Direction.values()) {
+            when(context.getClickedFace()).thenReturn(clicked);
+            var state = block.getStateForPlacement(context);
+            var mount = clicked.getOpposite();
+            assertEquals(mount, state.getValue(MiniBatteryGyroscopeBlock.FACING));
+            var box = bounds(state);
+            int depth = 12;
+            assertEquals(8 * depth * 8 / 4096.0, box.getXsize() * box.getYsize() * box.getZsize(), 1e-9);
+            assertEquals(depth / 16.0, box.max(mount.getAxis()) - box.min(mount.getAxis()), 1e-9);
+            double face = mount.getAxisDirection() == Direction.AxisDirection.POSITIVE ? box.max(mount.getAxis()) : box.min(mount.getAxis());
+            assertEquals(mount.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : 0, face);
+            for (var axis : Direction.Axis.values()) if (axis != mount.getAxis()) {
+                assertEquals(.5, box.getCenter().get(axis), 1e-9);
+                assertEquals(8 / 16.0, box.max(axis) - box.min(axis), 1e-9);
+            }
+            for (var side : Direction.values()) {
+                assertEquals(side != mount, block.readsSignalFrom(state, side));
+            }
+            assertEquals(0, GyroscopePose.visibleShafts(GyroVariant.MINI_BATTERY, mount).length);
+            var offset = GyroscopePose.rotorOffset(GyroVariant.MINI_BATTERY, mount);
+            assertTrue(offset.distance(mount.step().mul(-2 / 16f)) < 1e-6);
+            var axis = new Vector3f(0, -1, 0).rotate(GyroscopePose.rotorRest(GyroVariant.MINI_BATTERY, mount, new Quaternionf()));
+            assertTrue(axis.distance(mount.step()) < 1e-5);
+        }
+    }
+
+    @Test void electricAndPassiveMountUpOrDownWithFullCubeBoundsAndNoShaft() {
+        for (var block : List.of(GyroscopeRegistry.ELECTRIC_GYROSCOPE.get(), GyroscopeRegistry.PASSIVE_GYROSCOPE.get())) {
+            var variant = block.variant();
+            var context = mock(BlockPlaceContext.class);
+            for (var clicked : Direction.values()) {
+                when(context.getClickedFace()).thenReturn(clicked);
+                var state = block.getStateForPlacement(context);
+                var expectedMount = clicked == Direction.DOWN ? Direction.UP : Direction.DOWN;
+                assertEquals(expectedMount, state.getValue(PoweredGyroBlock.FACING));
+                assertEquals(new AABB(0, 0, 0, 1, 1, 1), bounds(state));
+                assertEquals(0, GyroscopePose.visibleShafts(variant, expectedMount).length);
+                var expectedOffset = variant == GyroVariant.ELECTRIC ? expectedMount.step().mul(-2 / 16f) : new Vector3f();
+                assertTrue(GyroscopePose.rotorOffset(variant, expectedMount).distance(expectedOffset) < 1e-6);
             }
         }
     }

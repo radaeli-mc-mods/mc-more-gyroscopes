@@ -81,7 +81,8 @@ public final class GyroscopeController {
          boolean massInvalid = mass.isInvalid();
          double inertia = massInvalid ? 0.0 : averageInertia(mass);
          int gyrosNeeded = inertia <= 0.0 ? 0 : (int)Math.ceil(inertia / GyroscopeConfig.gyroscopeAuthorityPerUnit());
-         int capacityPercent = inertia <= 0.0 ? 0 : (int)Math.round(Math.min(1.0, fleet.totalCapacity() / inertia) * 100.0);
+         double reportedCapacity = fleet.totalLevelingCapacity() > 0.0 ? fleet.totalLevelingCapacity() : fleet.totalDampingCapacity();
+         int capacityPercent = inertia <= 0.0 ? 0 : (int)Math.round(Math.min(1.0, reportedCapacity / inertia) * 100.0);
 
          Quaterniondc orientation = subLevel.logicalPose().orientation();
          orientation.transformInverse(WORLD_UP, this.worldUpLocal);
@@ -89,18 +90,18 @@ public final class GyroscopeController {
          double tiltZDeg = computeTiltZDeg(this.worldUpLocal);
          double headingDeg = computeHeadingDeg(orientation, this.forwardWorld);
 
-         if (fleet.totalCapacity() <= 0.0) {
+         if (fleet.totalLevelingCapacity() <= 0.0 && fleet.totalDampingCapacity() <= 0.0) {
             this.resetObserver();
             pushFleetState(subLevel, controllers, activeController, 0, capacityPercent, fleet.installedUnits(), gyrosNeeded,
-                    tiltXDeg, tiltZDeg, headingDeg);
+                    tiltXDeg, tiltZDeg, headingDeg, 0.0);
          } else if (massInvalid) {
             this.resetObserver();
          } else {
-            GyroscopeController.Gains gains = computeGains(inertia, fleet.totalCapacity(), fleet.meanPowerScale(), profile);
-            if (gains.scale() <= 0.0) {
+            GyroscopeController.Gains gains = computeGains(inertia, fleet, profile);
+            if (gains.levelingScale() <= 0.0 && gains.dampingScale() <= 0.0) {
                this.resetObserver();
                pushFleetState(subLevel, controllers, activeController, 0, capacityPercent, fleet.installedUnits(), gyrosNeeded,
-                       tiltXDeg, tiltZDeg, headingDeg);
+                       tiltXDeg, tiltZDeg, headingDeg, 0.0);
             } else {
                Matrix3dc inertiaTensor = mass.getInertiaTensor();
                Matrix3dc inverseInertia = mass.getInverseInertiaTensor();
@@ -124,11 +125,11 @@ public final class GyroscopeController {
                }
 
                this.filteredDisturbanceLocal.lerp(this.disturbanceImpulseLocal, GyroscopeConfig.gyroscopeFeedForwardSmoothing());
-               if (fleet.kX() <= 0.0) {
+               if (fleet.levelingKX() <= 0.0) {
                   this.filteredDisturbanceLocal.x = 0.0;
                }
 
-               if (fleet.kZ() <= 0.0) {
+               if (fleet.levelingKZ() <= 0.0) {
                   this.filteredDisturbanceLocal.z = 0.0;
                }
 
@@ -157,11 +158,21 @@ public final class GyroscopeController {
                this.dampingImpulseLocal.set(this.angularVelocityLocal).mul(-gains.kd() * timeStep);
                inverseInertia.transform(this.dampingImpulseLocal, this.deltaOmegaLocal);
                this.dampingImpulseLocal.mul(clampingFactor(this.angularVelocityLocal, this.deltaOmegaLocal));
-               this.restoringImpulseLocal.add(this.dampingImpulseLocal);
-               double feedForward = gains.scale() * GyroscopeConfig.gyroscopeFeedForwardGain();
-               this.restoringImpulseLocal.fma(-feedForward, this.filteredDisturbanceLocal);
-               this.restoringImpulseLocal.x = this.restoringImpulseLocal.x * fleet.kX();
-               this.restoringImpulseLocal.z = this.restoringImpulseLocal.z * fleet.kZ();
+               boolean uniformAxisStiffness = fleet.levelingKX() == fleet.dampingKX() && fleet.levelingKZ() == fleet.dampingKZ();
+               if (uniformAxisStiffness) {
+                  this.restoringImpulseLocal.add(this.dampingImpulseLocal);
+                  double feedForward = gains.levelingScale() * GyroscopeConfig.gyroscopeFeedForwardGain();
+                  this.restoringImpulseLocal.fma(-feedForward, this.filteredDisturbanceLocal);
+                  this.restoringImpulseLocal.x = this.restoringImpulseLocal.x * fleet.levelingKX();
+                  this.restoringImpulseLocal.z = this.restoringImpulseLocal.z * fleet.levelingKZ();
+               } else {
+                  double feedForward = gains.levelingScale() * GyroscopeConfig.gyroscopeFeedForwardGain();
+                  this.restoringImpulseLocal.fma(-feedForward, this.filteredDisturbanceLocal);
+                  this.restoringImpulseLocal.x = this.restoringImpulseLocal.x * fleet.levelingKX()
+                          + this.dampingImpulseLocal.x * fleet.dampingKX();
+                  this.restoringImpulseLocal.z = this.restoringImpulseLocal.z * fleet.levelingKZ()
+                          + this.dampingImpulseLocal.z * fleet.dampingKZ();
+               }
                double wUpY = this.worldUpLocal.y;
                if (Math.abs(wUpY) > 0.001) {
                   this.restoringImpulseLocal.y = -(this.restoringImpulseLocal.x * this.worldUpLocal.x + this.restoringImpulseLocal.z * this.worldUpLocal.z)
@@ -170,14 +181,14 @@ public final class GyroscopeController {
 
                YawMode yawMode = profile != null ? profile.yawMode() : YawMode.DAMP;
                if (yawMode == YawMode.DAMP) {
-                  double yawDampFraction = Math.min(1.0, gains.scale() * GyroscopeConfig.gyroscopeYawDamping() * timeStep);
+                  double yawDampFraction = Math.min(1.0, gains.dampingScale() * GyroscopeConfig.gyroscopeYawDamping() * timeStep);
                   inertiaTensor.transform(this.worldUpLocal, this.yawDampingImpulseLocal);
                   this.yawDampingImpulseLocal.mul(-yawDampFraction * yawRate);
                   this.restoringImpulseLocal.add(this.yawDampingImpulseLocal);
                } else if (yawMode == YawMode.HOLD) {
                   double headingErrorRad = Math.toRadians(wrapDegrees180(profile.targetHeadingDeg() - headingDeg));
-                  double pDeltaOmega = -gains.scale() * gains.omega() * gains.omega() * headingErrorRad * timeStep;
-                  double dDeltaOmega = -gains.scale() * 2.0 * gains.damping() * gains.omega() * yawRate * timeStep;
+                  double pDeltaOmega = -gains.levelingScale() * gains.omega() * gains.omega() * headingErrorRad * timeStep;
+                  double dDeltaOmega = -gains.dampingScale() * 2.0 * gains.damping() * gains.omega() * yawRate * timeStep;
                   if (yawRate != 0.0 && Math.abs(dDeltaOmega) > Math.abs(yawRate)) {
                      dDeltaOmega = -yawRate;
                   }
@@ -190,17 +201,19 @@ public final class GyroscopeController {
                this.prevAngularVelocityLocal.set(this.angularVelocityLocal);
                this.lastAppliedImpulseLocal.set(this.restoringImpulseLocal);
                this.hasObservedTick = true;
-               double tiltX = this.errorAxisLocal.x() * fleet.kX();
-               double tiltZ = this.errorAxisLocal.z() * fleet.kZ();
-               double omegaX = this.angularVelocityLocal.x() * fleet.kX();
-               double omegaZ = this.angularVelocityLocal.z() * fleet.kZ();
+               double tiltX = gains.levelingScale() > 0.0 ? this.errorAxisLocal.x() * fleet.levelingKX() : 0.0;
+               double tiltZ = gains.levelingScale() > 0.0 ? this.errorAxisLocal.z() * fleet.levelingKZ() : 0.0;
+               double omegaX = this.angularVelocityLocal.x() * fleet.dampingKX();
+               double omegaZ = this.angularVelocityLocal.z() * fleet.dampingKZ();
                double omegaTarget = gains.omega();
                double phaseDistance = Math.min(
                   1.0, Math.sqrt(tiltX * tiltX + tiltZ * tiltZ + (omegaX * omegaX + omegaZ * omegaZ) / (omegaTarget * omegaTarget))
                );
                int reportedPercent = (int)Math.round((1.0 - phaseDistance) * 100.0);
+               double yawLoad = yawMode == YawMode.FREE ? 0.0 : Math.min(1.0, Math.abs(yawRate) / omegaTarget);
+               double loadFraction = Math.min(1.0, Math.max(phaseDistance, yawLoad));
                pushFleetState(subLevel, controllers, activeController, reportedPercent, capacityPercent, fleet.installedUnits(), gyrosNeeded,
-                       tiltXDeg, tiltZDeg, headingDeg);
+                       tiltXDeg, tiltZDeg, headingDeg, loadFraction);
             }
          }
       }
@@ -247,13 +260,17 @@ public final class GyroscopeController {
            int gyrosNeeded,
            double tiltXDeg,
            double tiltZDeg,
-           double headingDeg
+           double headingDeg,
+           double loadFraction
    ) {
       boolean hasController = activeController != null;
       for (BlockEntitySubLevelActor actor : subLevel.getPlot().getBlockEntityActors()) {
          if (actor instanceof GyroParticipant gyro) {
             gyro.setControlledByShipController(hasController);
             gyro.setFleetState(stabilizedPercent, capacityPercent, installedUnits, gyrosNeeded);
+            if (!gyro.isDisabled()) {
+               gyro.recordUsage(loadFraction);
+            }
          }
       }
       for (GyroControllerBlockEntity controller : controllers) {
@@ -276,11 +293,17 @@ public final class GyroscopeController {
    }
 
    private static GyroscopeController.FleetState computeFleetState(ServerSubLevel subLevel, GyroProfile profile) {
-      double totalCapacity = 0.0;
-      double weightedPower = 0.0;
-      double weightedKX = 0.0;
-      double weightedKZ = 0.0;
-      double installedUnits = 0.0;
+      double totalLevelingCapacity = 0.0;
+      double weightedLevelingPower = 0.0;
+      double weightedLevelingKX = 0.0;
+      double weightedLevelingKZ = 0.0;
+      double installedLevelingUnits = 0.0;
+
+      double totalDampingCapacity = 0.0;
+      double weightedDampingPower = 0.0;
+      double weightedDampingKX = 0.0;
+      double weightedDampingKZ = 0.0;
+      double installedDampingUnits = 0.0;
 
       for (BlockEntitySubLevelActor actor : subLevel.getPlot().getBlockEntityActors()) {
          if (actor instanceof GyroParticipant gyro) {
@@ -288,34 +311,60 @@ public final class GyroscopeController {
                continue;
             }
             double power = gyro.powerScale();
+            double sx = gyro.stiffnessX();
+            double sz = gyro.stiffnessZ();
+
             double units = gyro.authorityMultiplier();
-            double authority = gyroAuthority(power, units);
-            totalCapacity += authority;
-            weightedPower += power * units;
-            weightedKX += authority * gyro.stiffnessX();
-            weightedKZ += authority * gyro.stiffnessZ();
-            installedUnits += units;
+            double levelingUnits = gyro.isDampingOnly() ? 0.0 : units;
+            if (levelingUnits > 0.0) {
+               double levelingAuth = gyroAuthority(power, levelingUnits);
+               totalLevelingCapacity += levelingAuth;
+               weightedLevelingPower += power * levelingUnits;
+               weightedLevelingKX += levelingAuth * sx;
+               weightedLevelingKZ += levelingAuth * sz;
+               installedLevelingUnits += levelingUnits;
+            }
+
+            double dampingUnits = units;
+            if (dampingUnits > 0.0) {
+               double dampingAuth = gyroAuthority(power, dampingUnits);
+               totalDampingCapacity += dampingAuth;
+               weightedDampingPower += power * dampingUnits;
+               weightedDampingKX += dampingAuth * sx;
+               weightedDampingKZ += dampingAuth * sz;
+               installedDampingUnits += dampingUnits;
+            }
          }
       }
 
       // Weighted by size, so a stopped small gyroscope cannot drag the fleet down as much as a large one.
-      double meanPowerScale = installedUnits > 0.0 ? weightedPower / installedUnits : 0.0;
-      double kX = profile != null ? profile.stiffnessX() / 100.0 : (totalCapacity > 0.0 ? weightedKX / totalCapacity : 1.0);
-      double kZ = profile != null ? profile.stiffnessZ() / 100.0 : (totalCapacity > 0.0 ? weightedKZ / totalCapacity : 1.0);
-      return new GyroscopeController.FleetState(totalCapacity, meanPowerScale, kX, kZ, installedUnits);
+      double meanLevelingPower = installedLevelingUnits > 0.0 ? weightedLevelingPower / installedLevelingUnits : 0.0;
+      double meanDampingPower = installedDampingUnits > 0.0 ? weightedDampingPower / installedDampingUnits : 0.0;
+      double levelingKX = profile != null ? profile.stiffnessX() / 100.0 : (totalLevelingCapacity > 0.0 ? weightedLevelingKX / totalLevelingCapacity : 1.0);
+      double levelingKZ = profile != null ? profile.stiffnessZ() / 100.0 : (totalLevelingCapacity > 0.0 ? weightedLevelingKZ / totalLevelingCapacity : 1.0);
+      double dampingKX = profile != null ? profile.stiffnessX() / 100.0 : (totalDampingCapacity > 0.0 ? weightedDampingKX / totalDampingCapacity : 1.0);
+      double dampingKZ = profile != null ? profile.stiffnessZ() / 100.0 : (totalDampingCapacity > 0.0 ? weightedDampingKZ / totalDampingCapacity : 1.0);
+      double installedUnits = installedLevelingUnits > 0.0 ? installedLevelingUnits : installedDampingUnits;
+      return new GyroscopeController.FleetState(
+              totalLevelingCapacity, meanLevelingPower, levelingKX, levelingKZ,
+              totalDampingCapacity, meanDampingPower, dampingKX, dampingKZ,
+              installedUnits
+      );
    }
 
-   private static GyroscopeController.Gains computeGains(double inertia, double totalCapacity, double meanRpmScale, GyroProfile profile) {
+   private static GyroscopeController.Gains computeGains(double inertia, FleetState fleet, GyroProfile profile) {
       double omega = profile != null ? profile.omega() : GyroscopeConfig.gyroscopeOmegaTarget();
       double zeta = profile != null ? profile.damping() : GyroscopeConfig.gyroscopeDampingRatio();
       double authorityScale = profile != null ? profile.authorityLimitPercent() / 100.0 : 1.0;
-      double scale = inertia <= 0.0 ? 0.0 : Math.min(meanRpmScale, totalCapacity / inertia);
+      double levelingScale = inertia <= 0.0 ? 0.0 : Math.min(fleet.meanLevelingPowerScale(), fleet.totalLevelingCapacity() / inertia);
+      double dampingScale = inertia <= 0.0 ? 0.0 : Math.min(fleet.meanDampingPowerScale(), fleet.totalDampingCapacity() / inertia);
       if (profile != null) {
-         scale *= authorityScale;
+         levelingScale *= authorityScale;
+         dampingScale *= authorityScale;
       }
       double kpFull = omega * omega * inertia;
       double kdFull = 2.0 * zeta * omega * inertia;
-      return new GyroscopeController.Gains(scale * kpFull, scale * kdFull, scale, omega, zeta);
+      return new GyroscopeController.Gains(levelingScale * kpFull, dampingScale * kdFull, levelingScale, dampingScale, omega, zeta);
    }
 
    private static double gyroAuthority(double powerScale, double units) {
@@ -386,9 +435,19 @@ public final class GyroscopeController {
       INSTANCES.clear();
    }
 
-   private record FleetState(double totalCapacity, double meanPowerScale, double kX, double kZ, double installedUnits) {
+   private record FleetState(
+           double totalLevelingCapacity,
+           double meanLevelingPowerScale,
+           double levelingKX,
+           double levelingKZ,
+           double totalDampingCapacity,
+           double meanDampingPowerScale,
+           double dampingKX,
+           double dampingKZ,
+           double installedUnits
+   ) {
    }
 
-   private record Gains(double kp, double kd, double scale, double omega, double damping) {
+   private record Gains(double kp, double kd, double levelingScale, double dampingScale, double omega, double damping) {
    }
 }

@@ -87,6 +87,9 @@ final class SmokeWorld {
                 player.getInventory().clearContent();
                 var items = GyroscopeRegistry.allTabItems();
                 for (int i = 0; i < items.size(); i++) player.getInventory().setItem(i, new ItemStack(items.get(i).get()));
+                var chargedMini = new ItemStack(GyroscopeRegistry.MINI_BATTERY_GYROSCOPE_ITEM.get());
+                MiniBatteryGyroscopeItem.setStoredEnergy(chargedMini, (int) (com.radaeli.createmoregyroscopes.GyroscopeConfig.miniBatteryCapacity() * 0.75));
+                player.getInventory().setItem(items.size(), chargedMini);
                 player.inventoryMenu.broadcastChanges();
                 player.teleportTo(level, 4.5, -54, 8, 180, -20);
             });
@@ -276,9 +279,19 @@ final class SmokeWorld {
         }
         if (ticks == 1140) {
             mc.setScreen(null);
+            run(server, SmokeWorld::buildM3Workshop);
+        }
+        view(mc, server, 1150, 68.5, -53.8, 15.2, 180, 20);
+        shot(mc, 1185, "m3-electric-and-passive.png");
+        view(mc, server, 1190, 68.5, -55.7, 15.0, 180, -18);
+        shot(mc, 1225, "m3-electric-passive-below.png");
+        view(mc, server, 1230, 77.2, -54.0, 14.9, 180, 20);
+        shot(mc, 1265, "m3-mini-battery.png");
+        if (ticks == 1275) {
+            run(server, SmokeWorld::checkM3Workshop);
             ClientSmokeCheck.finish(mc);
         }
-        if (ticks > 1300) throw new IllegalStateException("Gyroscope client smoke timed out");
+        if (ticks > 1500) throw new IllegalStateException("Gyroscope client smoke timed out");
     }
 
     private interface ServerStep { void run(ServerLevel level) throws Exception; }
@@ -423,6 +436,78 @@ final class SmokeWorld {
         level.setBlock(pos.west(), AllBlocks.INDUSTRIAL_IRON_BLOCK.getDefaultState(), 3);
         level.setBlock(pos, GyroscopeRegistry.GYRO_CONTROLLER.get().defaultBlockState()
                 .setValue(GyroControllerBlock.FACING, Direction.NORTH), 3);
+    }
+
+    private static void buildM3Workshop(ServerLevel level) {
+        // Electric (active + unpowered) and Passive suspended on industrial iron pillars so underside is also visible.
+        var electricPos = new BlockPos(66, Y + 2, 12);
+        var electricOffPos = electricPos.east(2);
+        var passivePos = electricPos.east(5);
+        level.setBlock(electricPos.west(), AllBlocks.INDUSTRIAL_IRON_BLOCK.getDefaultState(), 3);
+        level.setBlock(electricPos, GyroscopeRegistry.ELECTRIC_GYROSCOPE.get().defaultBlockState(), 3);
+        level.setBlock(electricPos.north(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+        if (level.getBlockEntity(electricPos) instanceof PoweredGyroBlockEntity electric) {
+            electric.setEnergyStored(com.radaeli.createmoregyroscopes.GyroscopeConfig.electricBufferCapacity());
+        }
+        level.setBlock(electricOffPos, GyroscopeRegistry.ELECTRIC_GYROSCOPE.get().defaultBlockState(), 3);
+        level.setBlock(passivePos, GyroscopeRegistry.PASSIVE_GYROSCOPE.get().defaultBlockState(), 3);
+        level.setBlock(passivePos.east(), AllBlocks.INDUSTRIAL_IRON_BLOCK.getDefaultState(), 3);
+
+        // Mini Battery showcase: high charge (85%), low charge (15%), and wall-mounted (50%).
+        var miniBase = new BlockPos(75, Y + 2, 12);
+        level.setBlock(miniBase.below(), AllBlocks.INDUSTRIAL_IRON_BLOCK.getDefaultState(), 3);
+        level.setBlock(miniBase, GyroscopeRegistry.MINI_BATTERY_GYROSCOPE.get().defaultBlockState(), 3);
+        if (level.getBlockEntity(miniBase) instanceof PoweredGyroBlockEntity miniHigh) {
+            miniHigh.setEnergyStored((int) (com.radaeli.createmoregyroscopes.GyroscopeConfig.miniBatteryCapacity() * 0.85));
+        }
+
+        var miniLowPos = miniBase.east(2);
+        level.setBlock(miniLowPos.below(), AllBlocks.INDUSTRIAL_IRON_BLOCK.getDefaultState(), 3);
+        level.setBlock(miniLowPos, GyroscopeRegistry.MINI_BATTERY_GYROSCOPE.get().defaultBlockState(), 3);
+        if (level.getBlockEntity(miniLowPos) instanceof PoweredGyroBlockEntity miniLow) {
+            miniLow.setEnergyStored((int) (com.radaeli.createmoregyroscopes.GyroscopeConfig.miniBatteryCapacity() * 0.15));
+        }
+
+        var miniWallSupport = miniBase.east(4);
+        level.setBlock(miniWallSupport, AllBlocks.INDUSTRIAL_IRON_BLOCK.getDefaultState(), 3);
+        var miniWallPos = miniWallSupport.south();
+        level.setBlock(miniWallPos, GyroscopeRegistry.MINI_BATTERY_GYROSCOPE.get().defaultBlockState()
+                .setValue(MiniBatteryGyroscopeBlock.FACING, Direction.NORTH), 3);
+        if (level.getBlockEntity(miniWallPos) instanceof PoweredGyroBlockEntity miniMid) {
+            miniMid.setEnergyStored((int) (com.radaeli.createmoregyroscopes.GyroscopeConfig.miniBatteryCapacity() * 0.50));
+        }
+    }
+
+    private static void checkM3Workshop(ServerLevel level) {
+        var electricPos = new BlockPos(66, Y + 2, 12);
+        var electricOffPos = electricPos.east(2);
+        var passivePos = electricPos.east(5);
+        var miniBase = new BlockPos(75, Y + 2, 12);
+
+        var electricCap = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, electricPos, Direction.DOWN);
+        ClientSmokeCheck.require(electricCap != null && electricCap.canReceive(), "electric FE capability exposed");
+        var electricBe = (PoweredGyroBlockEntity) level.getBlockEntity(electricPos);
+        ClientSmokeCheck.require(electricBe != null && electricBe.ledMode() == PoweredGyroBlockEntity.LedMode.ACTIVE
+                && electricBe.getOwnSignalZ() == 15, "electric active LED and Z redstone signal");
+        var electricOff = (PoweredGyroBlockEntity) level.getBlockEntity(electricOffPos);
+        ClientSmokeCheck.require(electricOff != null && electricOff.ledMode() == PoweredGyroBlockEntity.LedMode.OFF,
+                "unpowered electric LED is OFF");
+
+        var passiveCap = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, passivePos, Direction.DOWN);
+        ClientSmokeCheck.require(passiveCap == null, "passive gyro exposes no FE capability");
+        var passiveBe = (PoweredGyroBlockEntity) level.getBlockEntity(passivePos);
+        ClientSmokeCheck.require(passiveBe != null && passiveBe.isDampingOnly() && passiveBe.powerScale() == 1.0,
+                "passive gyro active with zero energy");
+
+        var miniCap = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, miniBase, Direction.DOWN);
+        ClientSmokeCheck.require(miniCap != null && miniCap.getMaxEnergyStored() == 90_000,
+                "mini battery exposes 90,000 FE capability");
+        var miniBe = (PoweredGyroBlockEntity) level.getBlockEntity(miniBase);
+        int expectedMini = (int) (com.radaeli.createmoregyroscopes.GyroscopeConfig.miniBatteryCapacity() * 0.85);
+        ClientSmokeCheck.require(miniBe != null && miniBe.getEnergyStored() == expectedMini,
+                "mini battery does not drain off-ship");
+
+        ClientSmokeCheck.checks.add("m3 workshop: electric FE & LED, passive zero-energy, mini battery 6-segment gauge & screenshots");
     }
 
     /** A 3x3 platform with one gyroscope of each shape on its corners, powered or not. */

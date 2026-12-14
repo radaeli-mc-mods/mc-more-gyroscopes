@@ -1,7 +1,12 @@
 package com.radaeli.createmoregyroscopes.client;
 
 import com.radaeli.createmoregyroscopes.GyroscopeRegistry;
-import com.radaeli.createmoregyroscopes.gyroscope.*;
+import com.radaeli.createmoregyroscopes.gyroscope.GyroControllerRenderer;
+import com.radaeli.createmoregyroscopes.gyroscope.GyroscopeItemRenderer;
+import com.radaeli.createmoregyroscopes.gyroscope.GyroscopeRenderer;
+import com.radaeli.createmoregyroscopes.gyroscope.GyroscopeVisual;
+import com.radaeli.createmoregyroscopes.gyroscope.PoweredGyroRenderer;
+import com.radaeli.createmoregyroscopes.gyroscope.PoweredGyroVisual;
 import com.radaeli.createmoregyroscopes.neoforge.CreateMoreGyroscopes;
 import com.simibubi.create.foundation.item.render.CustomRenderedItemModel;
 import dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer;
@@ -22,14 +27,21 @@ public final class GyroscopeClient {
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
         GyroscopePartialModels.init();
-        event.enqueueWork(() -> SimpleBlockEntityVisualizer.builder(GyroscopeRegistry.GYROSCOPE_ENTITY.get())
-                .factory(GyroscopeVisual::new).neverSkipVanillaRender().apply());
+        event.enqueueWork(() -> {
+            SimpleBlockEntityVisualizer.builder(GyroscopeRegistry.GYROSCOPE_ENTITY.get())
+                    .factory(GyroscopeVisual::new).neverSkipVanillaRender().apply();
+            SimpleBlockEntityVisualizer.builder(GyroscopeRegistry.POWERED_GYROSCOPE_ENTITY.get())
+                    .factory(PoweredGyroVisual::new).neverSkipVanillaRender().apply();
+        });
     }
+
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(GyroscopeRegistry.GYROSCOPE_ENTITY.get(), GyroscopeRenderer::new);
+        event.registerBlockEntityRenderer(GyroscopeRegistry.POWERED_GYROSCOPE_ENTITY.get(), PoweredGyroRenderer::new);
         event.registerBlockEntityRenderer(GyroscopeRegistry.GYRO_CONTROLLER_ENTITY.get(), GyroControllerRenderer::new);
     }
+
     @SubscribeEvent
     public static void extensions(RegisterClientExtensionsEvent event) {
         var renderer = new GyroscopeItemRenderer();
@@ -38,6 +50,7 @@ public final class GyroscopeClient {
         };
         GyroscopeRegistry.items().forEach(item -> event.registerItem(extension, item.get()));
     }
+
     @SubscribeEvent
     public static void models(ModelEvent.ModifyBakingResult event) {
         for (DeferredItem<?> item : GyroscopeRegistry.items()) {
@@ -46,5 +59,6 @@ public final class GyroscopeClient {
             if (original != null) event.getModels().put(key, new CustomRenderedItemModel(original));
         }
     }
+
     private GyroscopeClient() {}
 }

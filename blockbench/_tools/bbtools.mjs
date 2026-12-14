@@ -21,6 +21,10 @@ export const PALETTE = {
   R: '#989797', r: '#8D8B8B',
   // brass, dark -> light (rotor, bushings: the precision parts)
   a: '#592424', b: '#724731', c: '#9E6947', d: '#BF8E55', e: '#CEA05A', f: '#E4B763', g: '#F7CB6C', h: '#FFEB8C',
+  // Create copper, dark -> light (exclusively FE electric parts: wound motor coils, battery cell, FE terminals)
+  u: '#6B3422', U: '#904931', k: '#9A5038', K: '#B26247', o: '#C87456', O: '#D67B5B', q: '#E3826C',
+  // ceramic insulator, dark -> light (exclusively electric isolation collars and rings)
+  p: '#949188', P: '#D4C2A4', w: '#EEE4CE', W: '#F9F2DE',
 };
 
 export function canvas(width, height, fill) {
@@ -214,7 +218,9 @@ export function exportBlockModel({ projectUrl, assetsUrl, model, variants = {}, 
     const json = { credit: 'Made with Blockbench for Create Aeronautics: More Gyroscopes',
       parent: 'minecraft:block/block', ambientocclusion: true, ...(renderType ? { render_type: renderType } : {}),
       textures, elements };
-    writeFileSync(new URL(`models/block/${model}${suffix}.json`, assetsUrl), `${JSON.stringify(json, null, 2)}\n`);
+    const outUrl = new URL(`models/block/${model}${suffix}.json`, assetsUrl);
+    mkdirSync(new URL('./', outUrl), { recursive: true });
+    writeFileSync(outUrl, `${JSON.stringify(json, null, 2)}\n`);
   };
   for (const target of Object.values(variants)) for (const to of Object.values(target)) indexOf(to);
   if (writeBase) write('', {});

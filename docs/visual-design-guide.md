@@ -29,6 +29,9 @@ compartilhado da seção 3.
 | Slab | **B — carcaça blindada** | Caixa de industrial iron com rebites nos cantos e o rotor num poço aberto em cima. Janelas de inspeção mostram o shaft subindo até o rotor. | Feito |
 | Inline | **A — carretel aberto** | Duas placas de mancal de ferro, ligadas por duas longarinas inferiores, enquadram um rotor de latão aberto. O shaft real atravessa o conjunto e aparece nas duas pontas. Escolhida em 2026-11-29. | Feito |
 | Gyro Controller | **A — swashplate** | Carcaça quase cheia de industrial iron rebitada, com venezianas nas laterais e um poço raso no topo entre a borda de 2 px e quatro pinos de canto até y 16. No poço, um prato de comando de latão (como o swashplate de um rotor de helicóptero) sobre um mastro de ferro e quatro bielas de latão que sobem de fendas no piso até a borda do prato. O prato inclina até o ângulo alvo, as bielas acompanham e o prato gira devagar enquanto o controller governa a nave. Lê como unidade de comando e coordenação, não como mais um gyro. Escolhida em 2026-12-09, no lugar do gimbal mestre, que lia como outro gyro, e do console de instrumento, que lia como computador. | Feito |
+| Electric Gyroscope | **A — treliça aberta + motor embobinado** | Gaiola aberta de industrial iron (mesma silhueta de 16×16×16 do normal) com terminal FE em cobre/cerâmica no fundo, motor elétrico 3D embobinado em cobre preso por jugos de ferro na base do eixo interno de 2×2, rotor pesado de latão elevado (y 8..12) e LED emissivo piscante nas quatro laterais da base. Escolhida em 2026-12-14. | Feito |
+| Passive Gyroscope | **A — volante de inércia em berço duplo** | Gaiola de ferro industrial com piso maciço rebitado e ponte superior com mancais duplos (inferior e superior) ligados por eixo interno contínuo de 2×2. Volante de inércia pesado em ferro fundido com contrapesos, raios, buchas e marca de balanceamento em latão. Sem cobre, sem cerâmica e sem LED: lê imediatamente como amortecedor puramente mecânico sem energia. Escolhida em 2026-12-14. | Feito |
+| Mini Battery Gyroscope | **A — célula vertical + mini motor** | Compacto autônomo de 8×12×8 (6 faces, sem shaft): bateria FE modelada em 3 camadas (base de ferro/cobre, corpo de célula de cobre com moldura escura de 6 px para barra emissiva de carga, tampa superior rebitada com anel cerâmico), mini motor embobinado em cobre (4×2×4), eixo interno 2×2 e rotor pesado de latão (y 8..12). Escolhida em 2026-12-14. | Feito |
 
 Quando precisar de uma linha nova, apresente **3 opções** em isométrico com medidas em pixels de bloco, cada uma
 com prós, contras e como resolve os princípios 2 e 3, e deixe o usuário escolher antes de modelar.
@@ -62,14 +65,16 @@ A paleta é o `PALETTE` de `blockbench/_tools/bbtools.mjs`. As chaves abaixo sã
 | Industrial iron | `1`–`9` | `#2B2B2E #353438 #3F3E42 #444444 #494848 #4F4F4F #595858 #676161 #757171` | Tudo que é estrutura fixa. É a rampa do `industrial_iron_block` do Create. |
 | Rebite | `R` / `r` | `#989797` / `#8D8B8B` | Cabeça de rebite: acesa (em cima/à esquerda) e de baixo |
 | Latão | `a`–`h` | `#592424 #724731 #9E6947 #BF8E55 #CEA05A #E4B763 #F7CB6C #FFEB8C` | Peças de precisão: rotor, buchas, pinos, anel do encaixe |
+| Cobre (Create) | `u U k K o O q` | `#4E2417 #6C3422 #8A452D #A85B3B #C4714A #DC8D63 #F0AF85` | Enrolamentos de motor elétrico, células de bateria FE e terminais elétricos (exclusivo de variantes FE) |
+| Cerâmica isolante | `p P w W` | `#9E998E #B9B4A8 #D4CFC2 #EAE5D9` | Anéis isolantes entre carcaça de ferro e circuitos/baterias FE |
 
 **Cor com função:**
-- **Ferro:** estrutura que não gira.
-- **Latão:** o que gira ou guia o giro.
-- **Vermelho:** só a faixa de redstone, tingida em runtime (de `REDSTONE_OFF` a `REDSTONE_ON`). Nunca pinte
-  vermelho em outra peça: na prática, até o latão mais escuro (`a`) lê como redstone numa marca pequena. Por isso a
-  marca de balanceamento usa `b`.
-- **Escuro:** furos, ranhuras e o interior do encaixe.
+- **Ferro:** estrutura que não gira (e o volante pesado do passivo, diferenciando-o dos rotores ativos de latão).
+- **Latão:** o que gira ou guia o giro (rotores ativos, buchas, contrapesos de calibração, contato central FE).
+- **Cobre e cerâmica:** exclusivamente energia elétrica (FE) — bobinas de motor, célula de bateria e terminais isolados. O passivo nunca usa cobre nem cerâmica.
+- **Vermelho:** só a faixa de redstone, tingida em runtime (de `REDSTONE_OFF` a `REDSTONE_ON`), e o estado crítico (`<= 20%`) da barra emissiva de bateria do Mini Battery. Nunca pinte vermelho fixo na textura base: na prática, até o latão mais escuro (`a`) lê como redstone numa marca pequena. Por isso a marca de balanceamento usa `b`.
+- **Emissivos de runtime (fullbright):** apenas indicadores de status energético sobre molduras escuras (`0`): o LED piscante do Electric Gyroscope (verde ativo, âmbar em falta de energia, apagado sem FE) e a barra de 6 segmentos do Mini Battery (verde > 55%, âmbar 21–55%, vermelho <= 20% piscando em <= 15%).
+- **Escuro:** furos, ranhuras, molduras de LED/medidor e o interior do encaixe.
 
 Ficam fora da paleta: cores saturadas, prata fria como material dominante e texturas com ruído.
 
@@ -106,6 +111,10 @@ Ficam fora da paleta: cores saturadas, prata fria como material dominante e text
   baixo ou de lado.
 - No mini e no slab, o encaixe tem furo 5..11. No slab o meio-shaft vai até o cubo em y 4; no mini, até o cubo em
   y 6, exposto por 4 px acima do pé de mancal. No slab fica visível pelas janelas de inspeção e pelo encaixe na face de montagem.
+- **Exceção funcional para variantes não-cinéticas (M3 — Electric, Passive, Mini Battery):** estas variantes não
+  recebem rotação externa do Create (`visibleShafts` vazio). Por isso a face de montagem em y 0 é **fechada** (terminal
+  FE em cobre/cerâmica no Electric e Mini Battery; chapa rebitada maciça no Passive), e o rotor é apoiado num **eixo
+  interno de aço 2×2 px** ligado ao motor embobinado ou aos mancais fixos — nunca flutuando.
 
 ## 7. Pintura
 
@@ -125,9 +134,10 @@ Ficam fora da paleta: cores saturadas, prata fria como material dominante e text
 | Pivô da inclinação | `GyroscopePose.compensationPivot` | Centro do próprio rotor, nos dois backends (vanilla e Flywheel). |
 | Item | `GyroscopeItemRenderer` | Mostra o rotor onde o bloco colocado mostra, usando `rotorOffset`, sem offset próprio. |
 | Colisão e outline | `GyroscopeBlock` / blocos das variantes | Seguem a forma visível. O normal é um bloco inteiro, porque a gaiola ocupa o bloco. |
-| Limites do modelo | `ClientSmokeCheck` | A caixa do modelo assado tem que ser igual à colisão de cada estado. No mini sem armação, some a caixa do rotor em repouso à base, pois só o modelo fixo não cobre o mecanismo exposto. |
+| Limites do modelo | `ClientSmokeCheck` | A caixa do modelo assado tem que ser igual à colisão de cada estado. No mini, slab e mini battery, some a caixa do rotor em repouso à base, pois só o modelo fixo não cobre o mecanismo exposto. |
 | Texturas | `GyroscopeResourcesTest` | Só ids `minecraft:` ou `create_more_gyroscopes:`, e todo PNG referenciado existe. Nunca use `create:`. |
 | Faixa de redstone | `models/block/<bloco>/indicator.json` (gerado pelo exportador) | Plano de 0,01 px sobre a ranhura pintada. O renderer desenha duas vezes (Z e X) e tinge pelo sinal. |
+| Indicadores emissivos M3 | `led.json` (Electric) e `battery_segment.json` (Mini Battery) ↔ `PoweredGyroRenderer` / `GyroscopeItemRenderer` | Planos de 0,01 px sobre molduras escuras, renderizados em `LightTexture.FULL_BRIGHT` conforme estado de energia. |
 
 ## 9. Pipeline
 
@@ -335,3 +345,58 @@ Instruments, com identidade própria em **ferro industrial**, escolhida em 2026-
   ferro e latão.
 - **Rolagem:** painel mais alto que a tela rola pela roda, pelas setas/PgUp/PgDn ou pela barra de 2 px com polegar de
   latão.
+
+## 18. Ficha do electric gyroscope
+
+Fonte: `blockbench/electric_gyroscope/electric_gyroscope.bbmodel`; fluxo em `blockbench/electric_gyroscope/README.md`.
+Linha **A — treliça aberta + motor embobinado**, escolhida em 2026-12-14. Ocupa **16×16×16 px**, monta em `DOWN` ou
+`UP`, não tem shaft externo do Create e opera por Forge Energy com buffer interno (mínimo 10× o consumo máximo/t; não
+mantém carga ao quebrar).
+
+| Peça | Cubos | Medidas (mount DOWN) |
+| --- | --- | --- |
+| Vigas da base | 4 | Perímetro de 2 px, y 0..3, com ranhura de redstone em x 5..11 (y 1..2) e moldura escura de LED 2×1 em x 12..14 (y 1..2) nas quatro faces |
+| Piso e terminal FE | 1 | `stator_floor`, x/z 2..14, y 0..1; face inferior fechada com placa de cobre, anel cerâmico e pino de latão |
+| Motor embobinado | 3 | Tambor de cobre `motor_drum` (x/z 5..11, y 1..4) com enrolamentos pintados, flanqueado por dois jugos de ferro rebitados (`motor_yoke_west/east`, x 4..5 e 11..12, z 6..10, y 1..4) |
+| Colar e eixo interno | 2 | `motor_collar` (x/z 6..10, y 4..5, topo de latão) e `spindle_low` (aço 2×2 em x/z 7..9, y 5..8) |
+| Colunas e quadro do topo | 8 | 4 colunas 2×2 (y 3..14) com anéis cerâmicos e quadro superior 2 px (y 14..16) |
+| Rotor de latão | 13 | Aro octogonal externo 4..12, y 8..12 (4 segmentos + 4 contrapesos + 4 raios + cubo de ferro 6..10 com buchas de latão); centro (8, 10, 8), `ROTOR_DROP = 2` |
+| LED emissivo (`led.json`) | 4 | Planos 2×1 a 0,01 px sobre a moldura de cada lado da base; fullbright verde piscante (ativo), âmbar rápido (brownout) ou escuro (desligado) |
+
+A varredura esférica do rotor é √24 ≈ 4,899 px em torno de (8, 10, 8). O ponto fixo externo mais próximo é o topo do
+tambor do motor em y 4 (a 6,00 px do pivô), garantindo **1,101 px** de folga esférica completa em todos os mounts.
+
+## 19. Ficha do passive gyroscope
+
+Fonte: `blockbench/passive_gyroscope/passive_gyroscope.bbmodel`; fluxo em `blockbench/passive_gyroscope/README.md`.
+Linha **A — volante de inércia em berço duplo**, escolhida em 2026-12-14. Ocupa **16×16×16 px**, monta em `DOWN` ou
+`UP`, não usa energia (nem SU nem FE) e contribui exclusivamente para amortecimento (termo D e amortecimento de yaw).
+
+| Peça | Cubos | Medidas (mount DOWN) |
+| --- | --- | --- |
+| Vigas da base e piso maciço | 5 | Perímetro de 2 px (y 0..3) com ranhuras de redstone e chapa inferior fechada rebitada `base_floor` (x/z 2..14, y 0..2), sem furo de shaft |
+| Mancais duplos e eixo interno | 4 | `bearing_bot` (x/z 6..10, y 2..3), `spindle_low` (7..9, y 3..6), `spindle_top` (7..9, y 10..13) e `bearing_top` (x/z 6..10, y 13..14), ambos com buchas de latão |
+| Colunas, quadro e ponte superior | 9 | 4 colunas 2×2 (y 3..14), quadro superior (y 14..16) e ponte central `top_bridge` (x 6..10, z 2..14, y 14..16) que segura o mancal superior |
+| Volante de inércia | 13 | Aro pesado de ferro fundido (4..12, y 6..10) com contrapesos, raios, buchas e marca de balanceamento clara em latão no lado norte; centro (8, 8, 8), `ROTOR_DROP = 0` |
+
+Paleta 100% industrial iron + latão (sem cobre, sem cerâmica, sem emissivos). A varredura esférica é √24 ≈ 4,899 px;
+as faces externas mais próximas são `base_floor` (y 2) e `top_bridge` (y 14), ambas a 6,00 px do centro, deixando
+**1,101 px** de folga esférica completa.
+
+## 20. Ficha do mini battery gyroscope
+
+Fonte: `blockbench/mini_battery_gyroscope/mini_battery_gyroscope.bbmodel`; fluxo em
+`blockbench/mini_battery_gyroscope/README.md`. Linha **A — célula vertical + mini motor**, escolhida em 2026-12-14.
+Ocupa **8×12×8 px** no chão (6 faces de montagem, sem shaft), armazena FE para 15 minutos em carga máxima default
+(90 000 FE a 5 FE/t), drena somente numa nave ativa e preserva a carga no item ao quebrar.
+
+| Peça | Cubos | Medidas (mount DOWN) |
+| --- | --- | --- |
+| Bateria FE (3 camadas) | 3 | `bat_base` (4..12, y 0..1, ferro com pad de carga de cobre embaixo e ranhura de redstone), `bat_cell` (4..12, y 1..3, célula de cobre com cantos de ferro rebitados e moldura escura 6×1 em y 2..3), `bat_cap` (4..12, y 3..4, tampa rebitada com anel cerâmico) |
+| Mini motor e eixo interno | 2 | `mini_motor` (x/z 6..10, y 4..6, enrolamento de cobre com tampo de latão) e `spindle_low` (aço 2×2 em x/z 7..9, y 6..8) |
+| Rotor de latão | 13 | Mesmo rotor pesado do mini (4..12, y 8..12, centro (8, 10, 8), `ROTOR_DROP = 2`); gira junto com o mount (`GyroscopePose.rotorRest`) |
+| Barra emissiva (`battery_segment.json`) | 1 | Segmento 1×1 replicado em 6 posições por face (4 faces) em fullbright: verde (> 55%), âmbar (21–55%), vermelho (<= 20%, piscando <= 15%) e escuro quando vazio |
+
+A varredura esférica do rotor é √24 ≈ 4,899 px em torno de (8, 10, 8). A face externa mais próxima é `bat_cap` (y 4),
+a 6,00 px do centro, mantendo **1,101 px** de folga em qualquer face. Colisão e seleção medem **8×8×12 px** ao longo
+do eixo de montagem.

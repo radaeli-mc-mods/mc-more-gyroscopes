@@ -1,0 +1,100 @@
+{
+  "textures": {
+    "particle": "minecraft:block/white_concrete",
+    "led": "minecraft:block/white_concrete"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        1,
+        -0.01
+      ],
+      "to": [
+        4,
+        2,
+        -0.01
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2,
+            1
+          ],
+          "texture": "#led"
+        }
+      }
+    },
+    {
+      "from": [
+        12,
+        1,
+        16.01
+      ],
+      "to": [
+        14,
+        2,
+        16.01
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            2,
+            1
+          ],
+          "texture": "#led"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.01,
+        1,
+        12
+      ],
+      "to": [
+        -0.01,
+        2,
+        14
+      ],
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            2,
+            1
+          ],
+          "texture": "#led"
+        }
+      }
+    },
+    {
+      "from": [
+        16.01,
+        1,
+        2
+      ],
+      "to": [
+        16.01,
+        2,
+        4
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            2,
+            1
+          ],
+          "texture": "#led"
+        }
+      }
+    }
+  ]
+}

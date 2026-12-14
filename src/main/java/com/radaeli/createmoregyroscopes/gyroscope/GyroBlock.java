@@ -20,7 +20,7 @@ public interface GyroBlock {
 
     /** Opens the per-gyro configuration screen on empty-hand interaction. */
     static InteractionResult openScreenOnUse(Level level, BlockPos pos, Player player) {
-        if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof GyroscopeBlockEntity gyro) {
+        if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof GyroEntity gyro) {
             GyroscopeNetwork.openGyro(serverPlayer, pos, gyro);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

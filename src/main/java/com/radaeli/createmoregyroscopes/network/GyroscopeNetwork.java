@@ -4,10 +4,10 @@ import com.radaeli.createmoregyroscopes.GyroscopeConfig;
 import com.radaeli.createmoregyroscopes.api.GyroStatus;
 import com.radaeli.createmoregyroscopes.api.YawMode;
 import com.radaeli.createmoregyroscopes.gyroscope.GyroControllerBlockEntity;
+import com.radaeli.createmoregyroscopes.gyroscope.GyroEntity;
 import com.radaeli.createmoregyroscopes.gyroscope.GyroLinkChannel;
 import com.radaeli.createmoregyroscopes.gyroscope.GyroLinkConfig;
 import com.radaeli.createmoregyroscopes.gyroscope.GyroProfile;
-import com.radaeli.createmoregyroscopes.gyroscope.GyroscopeBlockEntity;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.ArrayList;
@@ -54,8 +54,8 @@ public final class GyroscopeNetwork {
                 (payload, context) -> context.enqueueWork(() -> handleLinkFrequency(payload, context.player())));
     }
 
-    public static void openGyro(ServerPlayer player, BlockPos pos, GyroscopeBlockEntity gyro) {
-        if (!canReach(player, gyro)) {
+    public static void openGyro(ServerPlayer player, BlockPos pos, GyroEntity gyro) {
+        if (!canReach(player, gyro.asBlockEntity())) {
             return;
         }
         sendGyro(player, pos, gyro);
@@ -87,7 +87,7 @@ public final class GyroscopeNetwork {
         return subLevel == null ? local : subLevel.logicalPose().transformPosition(local);
     }
 
-    private static void sendGyro(ServerPlayer player, BlockPos pos, GyroscopeBlockEntity gyro) {
+    private static void sendGyro(ServerPlayer player, BlockPos pos, GyroEntity gyro) {
         PacketDistributor.sendToPlayer(player, new GyroConfigScreenPayload(
                 pos,
                 gyro.variant().id,
@@ -100,7 +100,7 @@ public final class GyroscopeNetwork {
                 gyro.getCapacityPercent(),
                 gyro.getInstalledUnits(),
                 gyro.getGyrosNeeded(),
-                gyro.currentRpmScale(),
+                gyro.powerScale(),
                 gyro.isControlledByShipController()));
     }
 
@@ -155,8 +155,8 @@ public final class GyroscopeNetwork {
         }
         BlockPos pos = payload.position();
         if (!serverPlayer.level().hasChunkAt(pos)
-                || !(serverPlayer.level().getBlockEntity(pos) instanceof GyroscopeBlockEntity gyro)
-                || !canReach(serverPlayer, gyro)) {
+                || !(serverPlayer.level().getBlockEntity(pos) instanceof GyroEntity gyro)
+                || !canReach(serverPlayer, gyro.asBlockEntity())) {
             return;
         }
         switch (payload.action()) {

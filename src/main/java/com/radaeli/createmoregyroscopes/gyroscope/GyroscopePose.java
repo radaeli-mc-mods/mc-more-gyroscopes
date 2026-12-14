@@ -2,11 +2,11 @@ package com.radaeli.createmoregyroscopes.gyroscope;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
-import org.joml.Quaternionf;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** Transforms shared by the block entity renderer, the Flywheel visual and the item renderer. */
+/** Transforms shared by the block entity renderers, Flywheel visuals, and the item renderer. */
 public final class GyroscopePose {
     /**
      * The standard rotor model (flywheel.json) spans y 6..11 around its centre at 8.5 px. Floor-mounted, it sits
@@ -17,14 +17,17 @@ public final class GyroscopePose {
     private static final float STANDARD_ROTOR_LIFT_INVERTED = -3 / 16F;
     /** Slab source centre y 6, exported centre y 8. Matches ROTOR_DROP in its exporter. */
     private static final float SLAB_ROTOR_OFFSET = 2 / 16F;
+    /** Electric & Mini Battery rotors sit at y 10 on mount DOWN (2 px away from mount). Matches ROTOR_DROP = 2. */
+    private static final float MOTOR_ROTOR_LIFT = 2 / 16F;
 
     /** Rotor model translation from the block origin. */
     public static Vector3f rotorOffset(GyroVariant variant, Direction mount) {
         return switch (variant) {
             case STANDARD -> new Vector3f(0, mount == Direction.UP ? STANDARD_ROTOR_LIFT_INVERTED : STANDARD_ROTOR_LIFT, 0);
             case SLAB -> mount.step().mul(SLAB_ROTOR_OFFSET);
-            // The heavy mini rotor is centred in the block (guide §13): ROTOR_DROP = 0.
-            case MINI, INLINE -> new Vector3f();
+            case ELECTRIC, MINI_BATTERY -> mount.step().mul(-MOTOR_ROTOR_LIFT);
+            // Mini, Inline, and Passive rotors are centred at (8,8,8): ROTOR_DROP = 0.
+            case MINI, INLINE, PASSIVE -> new Vector3f();
         };
     }
 
@@ -37,11 +40,13 @@ public final class GyroscopePose {
     }
 
     /**
-     * Rotor attitude at rest, before spin and gimbal compensation. The mini mounts on any face, so its rotor turns
-     * with the mount and stays coaxial with Create's shaft; the floor/ceiling variants keep their upright rotor.
+     * Rotor attitude at rest, before spin and gimbal compensation. The six-way minis turn with the mount;
+     * the floor/ceiling variants keep their upright rotor.
      */
     public static Quaternionf rotorRest(GyroVariant variant, Direction mount, Quaternionf dest) {
-        return variant == GyroVariant.MINI ? mount(mount, dest) : dest.identity();
+        return (variant == GyroVariant.MINI || variant == GyroVariant.MINI_BATTERY)
+                ? mount(mount, dest)
+                : dest.identity();
     }
 
     /** The inline rotor is fixed to its shaft; every other rotor holds its attitude against the ship. */
@@ -66,7 +71,7 @@ public final class GyroscopePose {
         return switch (variant) {
             case SLAB -> 4 / 8F;
             case MINI -> 6 / 8F;
-            case STANDARD, INLINE -> 1;
+            default -> 1;
         };
     }
 
@@ -93,11 +98,12 @@ public final class GyroscopePose {
         };
     }
 
-    /** Mounting sides that show Create's half shaft. */
+    /** Mounting sides that show Create's half shaft. Non-kinetic M3 variants have no Create shaft. */
     public static Direction[] visibleShafts(GyroVariant variant, Direction mount) {
         return switch (variant) {
             case STANDARD, SLAB, MINI -> new Direction[]{mount};
             case INLINE -> new Direction[]{mount, mount.getOpposite()};
+            case ELECTRIC, PASSIVE, MINI_BATTERY -> new Direction[0];
         };
     }
 

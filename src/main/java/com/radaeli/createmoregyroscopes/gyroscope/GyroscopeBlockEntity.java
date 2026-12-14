@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
-public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEntitySubLevelActor, GyroParticipant {
+public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEntitySubLevelActor, GyroEntity {
    private static final float CHASE_RATE = 0.015625F;
    private static final float INDICATOR_CHASE_RATE = 0.15F;
    private static final int UNSTABLE_THRESHOLD = 50;

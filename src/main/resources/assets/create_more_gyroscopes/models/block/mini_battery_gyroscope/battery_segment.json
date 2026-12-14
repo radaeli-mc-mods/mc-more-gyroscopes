@@ -1,0 +1,31 @@
+{
+  "textures": {
+    "particle": "minecraft:block/white_concrete",
+    "bar": "minecraft:block/white_concrete"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        2,
+        3.99
+      ],
+      "to": [
+        6,
+        3,
+        3.99
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "texture": "#bar"
+        }
+      }
+    }
+  ]
+}

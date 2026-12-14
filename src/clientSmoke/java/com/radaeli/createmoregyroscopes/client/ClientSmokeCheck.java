@@ -58,20 +58,29 @@ public final class ClientSmokeCheck {
                 // The compact variants include their neutral rotor in the bounds comparison.
                 var expected=state.getCollisionShape(mc.level,BlockPos.ZERO,CollisionContext.empty()).bounds();
                 var actual=bakedBounds(model,state,new org.joml.Vector3f());
-                if(variant==GyroVariant.MINI || variant==GyroVariant.SLAB) {
+                if(variant==GyroVariant.MINI || variant==GyroVariant.SLAB || variant==GyroVariant.MINI_BATTERY) {
                     var mount=((GyroBlock)block).mountDirection(state);
                     var offset=GyroscopePose.rotorOffset(variant,mount);
                     var rest=GyroscopePose.rotorRest(variant,mount,new org.joml.Quaternionf());
                     actual=actual.minmax(bakedBounds(GyroscopePartialModels.rotor(variant).get(),null,offset,rest));
                 }
                 require(close(expected,actual),"baked bounds "+state+" expected "+expected+" got "+actual);
-                var be=new GyroscopeBlockEntity(GyroscopeRegistry.GYROSCOPE_ENTITY.get(),BlockPos.ZERO,state);
-                require(mc.getBlockEntityRenderDispatcher().getRenderer(be) instanceof GyroscopeRenderer,"block renderer "+state);
+                if(variant.isKinetic()) {
+                    var be=new GyroscopeBlockEntity(GyroscopeRegistry.GYROSCOPE_ENTITY.get(),BlockPos.ZERO,state);
+                    require(mc.getBlockEntityRenderDispatcher().getRenderer(be) instanceof GyroscopeRenderer,"block renderer "+state);
+                } else {
+                    var be=new PoweredGyroBlockEntity(GyroscopeRegistry.POWERED_GYROSCOPE_ENTITY.get(),BlockPos.ZERO,state);
+                    require(mc.getBlockEntityRenderDispatcher().getRenderer(be) instanceof PoweredGyroRenderer,"powered block renderer "+state);
+                }
             }
             var stack=new ItemStack(block);
             require(mc.getItemRenderer().getModel(stack,null,null,0) instanceof CustomRenderedItemModel,"custom item model "+variant);
             require(IClientItemExtensions.of(stack).getCustomRenderer() instanceof GyroscopeItemRenderer,"item renderer "+variant);
-            for(var partial:new dev.engine_room.flywheel.lib.model.baked.PartialModel[]{GyroscopePartialModels.rotor(variant),GyroscopePartialModels.indicator(variant)}) {
+            var partials=new ArrayList<dev.engine_room.flywheel.lib.model.baked.PartialModel>(
+                    List.of(GyroscopePartialModels.rotor(variant),GyroscopePartialModels.indicator(variant)));
+            if(variant==GyroVariant.ELECTRIC) partials.add(GyroscopePartialModels.ELECTRIC_LED);
+            if(variant==GyroVariant.MINI_BATTERY) partials.add(GyroscopePartialModels.MINI_BATTERY_SEGMENT);
+            for(var partial:partials) {
                 require(partial.get()!=missing,"partial model "+variant);
                 require(!partial.get().getQuads(null,null,RandomSource.create()).isEmpty(),"partial geometry "+variant);
             }
@@ -95,8 +104,8 @@ public final class ClientSmokeCheck {
         require(tab.getIconItem().is(GyroscopeRegistry.SLAB_GYROSCOPE_ITEM.get()), "Slab Gyroscope tab icon");
         var tabItems = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
         require(tabItems.equals(GyroscopeRegistry.allTabItems().stream().map(holder -> holder.get()).toList()),
-                "creative tab displays all four gyroscopes and the gyro controller in order");
-        checks.add("creative tab: Slab Gyroscope icon and all five mod items");
+                "creative tab displays all seven gyroscopes and the gyro controller in order");
+        checks.add("creative tab: Slab Gyroscope icon and all " + tabItems.size() + " mod items");
 
         var mechanism = BuiltInRegistries.ITEM.getOptional(
                 ResourceLocation.fromNamespaceAndPath("simulated", "gyroscopic_mechanism")).orElseThrow();
@@ -112,7 +121,7 @@ public final class ClientSmokeCheck {
             var result = matched.value().assemble(input, level.registryAccess());
             require(result.is(holder.get()) && result.getCount() == 1, "crafting result for " + holder.getId());
         }
-        checks.add("crafting: five shaped recipes, each using one Gyroscopic Mechanism");
+        checks.add("crafting: " + GyroscopeRegistry.allTabItems().size() + " shaped recipes, each using one Gyroscopic Mechanism");
     }
 
     private static AABB bakedBounds(net.minecraft.client.resources.model.BakedModel model,BlockState state,org.joml.Vector3f offset) {
