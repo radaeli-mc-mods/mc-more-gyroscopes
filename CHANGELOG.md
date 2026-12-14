@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0-beta.1] - 2026-12-14
+
+### Added
+
+- **Electric Gyroscope** — Runs on Forge Energy (default 20 FE/t at full load, 2 FE/t idle) with a configurable internal FE buffer (default 500 FE, at least 10× max draw; clears on break), an open industrial-iron frame with a wound copper motor, and an emissive blinking status LED.
+- **Mini Battery Gyroscope** — Compact 8×12×8 autonomous stabilizer that mounts on any face without a shaft. Stores 90,000 FE by default (15 minutes at 5 FE/t max draw), drains only while on an active ship, keeps its charge when broken, and shows charge on a 6-segment emissive bar, the item bar, and Engineer's Goggles.
+- **Passive Gyroscope** — Zero-energy cast-iron flywheel in a double-bearing cradle that damps pitch, roll, and yaw rotation without adding active leveling force.
+
 ## [0.3.0-beta.2] - 2026-12-10
 
 ### Added
