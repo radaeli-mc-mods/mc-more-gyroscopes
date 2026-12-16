@@ -7,8 +7,11 @@ import com.simibubi.create.foundation.block.IBE;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -86,6 +89,12 @@ public class GyroscopeBlock extends KineticBlock implements IBE<GyroscopeBlockEn
 
    public BlockEntityType<? extends GyroscopeBlockEntity> getBlockEntityType() {
       return (BlockEntityType<? extends GyroscopeBlockEntity>)GyroscopeRegistry.GYROSCOPE_ENTITY.get();
+   }
+
+   @Override
+   protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+         InteractionHand hand, BlockHitResult hit) {
+      return GyroBlock.leaveWrenchToCreate(stack, player, hand);
    }
 
    @Override

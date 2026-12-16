@@ -2,10 +2,14 @@ package com.radaeli.createmoregyroscopes.gyroscope;
 
 import com.mojang.serialization.MapCodec;
 import com.radaeli.createmoregyroscopes.GyroscopeRegistry;
+import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -25,7 +29,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /** Full-block non-kinetic gyroscope (Electric FE or Passive inertial damper), mounting UP or DOWN without a shaft. */
-public class PoweredGyroBlock extends BaseEntityBlock implements GyroBlock {
+public class PoweredGyroBlock extends BaseEntityBlock implements GyroBlock, IWrenchable {
     public static final EnumProperty<Direction> FACING = EnumProperty.create("facing", Direction.class, Direction.UP, Direction.DOWN);
     public static final MapCodec<PoweredGyroBlock> CODEC = simpleCodec(p -> new PoweredGyroBlock(p, GyroVariant.ELECTRIC));
 
@@ -89,6 +93,12 @@ public class PoweredGyroBlock extends BaseEntityBlock implements GyroBlock {
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return createTickerHelper(type, GyroscopeRegistry.POWERED_GYROSCOPE_ENTITY.get(),
                 level.isClientSide ? PoweredGyroBlockEntity::clientTick : PoweredGyroBlockEntity::serverTick);
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+            InteractionHand hand, BlockHitResult hit) {
+        return GyroBlock.leaveWrenchToCreate(stack, player, hand);
     }
 
     @Override

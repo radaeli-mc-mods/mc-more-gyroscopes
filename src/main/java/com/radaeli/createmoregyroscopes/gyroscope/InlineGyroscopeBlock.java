@@ -5,8 +5,11 @@ import com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock;
 import com.simibubi.create.foundation.block.IBE;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.BlockGetter;
@@ -50,6 +53,12 @@ public class InlineGyroscopeBlock extends RotatedPillarKineticBlock implements I
 
     @Override public BlockEntityType<? extends GyroscopeBlockEntity> getBlockEntityType() {
         return GyroscopeRegistry.GYROSCOPE_ENTITY.get();
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+            InteractionHand hand, BlockHitResult hit) {
+        return GyroBlock.leaveWrenchToCreate(stack, player, hand);
     }
 
     @Override
