@@ -3,11 +3,15 @@ package com.radaeli.createmoregyroscopes.gyroscope;
 import com.mojang.serialization.MapCodec;
 import com.radaeli.createmoregyroscopes.GyroscopeRegistry;
 import com.radaeli.createmoregyroscopes.network.GyroscopeNetwork;
+import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -30,7 +34,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /** Ship-wide Gyro Controller console (Option A: 16x16x16 instrument block). */
-public final class GyroControllerBlock extends BaseEntityBlock {
+public final class GyroControllerBlock extends BaseEntityBlock implements IWrenchable {
     public static final MapCodec<GyroControllerBlock> CODEC = simpleCodec(GyroControllerBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
@@ -89,6 +93,12 @@ public final class GyroControllerBlock extends BaseEntityBlock {
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide ? null : createTickerHelper(type, GyroscopeRegistry.GYRO_CONTROLLER_ENTITY.get(),
                 GyroControllerBlockEntity::serverTick);
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+            InteractionHand hand, BlockHitResult hit) {
+        return GyroBlock.leaveWrenchToCreate(stack, player, hand);
     }
 
     @Override

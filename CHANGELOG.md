@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **Create Wrench on every block** — Holding a Wrench no longer opens the config screen, so it rotates the block where possible and Shift + right-click picks up all gyroscopes and the Gyro Controller; a Mini Battery Gyroscope keeps its charge.
+
 ## [0.4.0-beta.1] - 2026-12-14
 
 ### Added
