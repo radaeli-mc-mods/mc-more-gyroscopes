@@ -1,0 +1,120 @@
+{
+  "theme": "../theme",
+  "outputDir": "../../../docs/gallery/media-kit",
+  "provenanceFile": "../.cache/renders/provenance.json",
+  "blockAssetDefaults": {
+    "source": {
+      "type": "resources",
+      "dir": "../.cache/resources"
+    },
+    "view": {
+      "display": "gui"
+    },
+    "size": 1024,
+    "margin": 0.06,
+    "antialias": false,
+    "shading": "gui"
+  },
+  "blockAssets": [
+    {
+      "id": "gyro_controller",
+      "model": "create_more_gyroscopes:item/gyro_controller",
+      "output": "../.cache/renders/gyro_controller.png"
+    }
+  ],
+  "sections": {
+    "hero": {
+      "layout": "hero-group",
+      "title": "Create Aeronautics: More Gyroscopes",
+      "titleImage": "../../../docs/gallery/title.png",
+      "description": "Keep your airship level with gyroscopes that fit the way you build.",
+      "lineup": [
+        {
+          "image": "../.cache/scenes/inline_gyroscope.png",
+          "alt": "Inline Gyroscope mounted along a horizontal shaft",
+          "x": 172,
+          "floor": 351,
+          "width": 250,
+          "row": 0,
+          "tint": "#E7E2F7"
+        },
+        {
+          "image": "../.cache/scenes/gyroscope_slab.png",
+          "alt": "Slab Gyroscope with its recessed rotor facing up",
+          "x": 580,
+          "floor": 340,
+          "width": 326,
+          "row": 0,
+          "tint": "#DBEAF5"
+        },
+        {
+          "image": "../.cache/scenes/mini_battery_gyroscope.png",
+          "alt": "Upright Mini Battery Gyroscope with a full charge",
+          "x": 369,
+          "floor": 450,
+          "width": 147,
+          "row": 1,
+          "tint": "#DDF0E5"
+        }
+      ]
+    },
+    "kinetic": {
+      "layout": "showcase",
+      "columns": 4,
+      "entries": [
+        {
+          "title": "Gyroscope",
+          "image": "../.cache/scenes/gyroscope.png",
+          "description": "Steady your ship with an open-frame stabilizer."
+        },
+        {
+          "title": "Slab Gyroscope",
+          "image": "../.cache/scenes/gyroscope_slab.png",
+          "description": "Recess a stabilizer into a deck or low ceiling."
+        },
+        {
+          "title": "Inline Gyroscope",
+          "image": "../.cache/scenes/inline_gyroscope.png",
+          "description": "Stabilize right in the shaft line."
+        },
+        {
+          "title": "Mini Gyroscope",
+          "image": "../.cache/scenes/mini_gyroscope.png",
+          "description": "Fit a stabilizer where space is tight."
+        }
+      ]
+    },
+    "shaftless": {
+      "layout": "showcase",
+      "columns": 3,
+      "entries": [
+        {
+          "title": "Electric Gyroscope",
+          "image": "../.cache/scenes/electric_gyroscope.png",
+          "description": "Keep level with Forge Energy."
+        },
+        {
+          "title": "Mini Battery Gyroscope",
+          "image": "../.cache/scenes/mini_battery_gyroscope.png",
+          "description": "Take your stabilizer off the power grid."
+        },
+        {
+          "title": "Passive Gyroscope",
+          "image": "../.cache/scenes/passive_gyroscope.png",
+          "description": "Damp unwanted spin without a power supply."
+        }
+      ]
+    },
+    "controller": {
+      "layout": "showcase",
+      "columns": 1,
+      "entries": [
+        {
+          "title": "Gyro Controller",
+          "image": "../.cache/renders/gyro_controller.png",
+          "description": "Set your ship’s tilt, heading and response from one block."
+        }
+      ]
+    }
+  }
+}

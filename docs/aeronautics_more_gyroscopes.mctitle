@@ -1,0 +1,54 @@
+{
+  "format": "minecraft-title",
+  "version": 11,
+  "lines": [
+    {
+      "text": "AERONAUTICS",
+      "texture": "create",
+      "overlayMode": "custom",
+      "overlays": [
+        {
+          "overlay": "shine_random",
+          "seed": 71
+        }
+      ]
+    },
+    {
+      "text": "MORE GYROSCOPES",
+      "type": "bottom",
+      "texture": "netherite",
+      "overlayMode": "custom",
+      "overlays": [
+        {
+          "blend": "source-over",
+          "opacity": 50,
+          "overlay": "outline",
+          "seed": 99
+        },
+        {
+          "blend": "source-over",
+          "colours": [
+            "#4a474a"
+          ],
+          "overlay": "highlights_right"
+        },
+        {
+          "blend": "source-over",
+          "colours": [
+            "#5a575a"
+          ],
+          "overlay": "highlights_top"
+        },
+        {
+          "blend": "source-over",
+          "colours": [
+            "#3b393b"
+          ],
+          "overlay": "highlights_bottom"
+        }
+      ],
+      "saturation": 168,
+      "brightness": 131
+    }
+  ]
+}

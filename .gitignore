@@ -21,3 +21,4 @@ tools/media-kit/assets/gyroscope-lineup.png
 tools/media-kit/assets/logo-placeholder.png
 libs/*.jar
 !libs/.gitkeep
+/tools/media-kit/.cache/
