@@ -6,7 +6,7 @@ import dev.engine_room.flywheel.lib.model.baked.PartialModel;
 import net.minecraft.resources.ResourceLocation;
 
 public final class GyroscopePartialModels {
-    public static final PartialModel GYROSCOPE_FLYWHEEL = model("gyroscope/flywheel");
+    public static final PartialModel GYROSCOPE_ROTOR = model("gyroscope/rotor");
     public static final PartialModel GYROSCOPE_INDICATOR = model("gyroscope/indicator");
     public static final PartialModel SLAB_ROTOR = model("gyroscope_slab/rotor");
     public static final PartialModel SLAB_INDICATOR = model("gyroscope_slab/indicator");
@@ -27,7 +27,7 @@ public final class GyroscopePartialModels {
 
     public static PartialModel rotor(GyroVariant variant) {
         return switch (variant) {
-            case STANDARD -> GYROSCOPE_FLYWHEEL;
+            case STANDARD -> GYROSCOPE_ROTOR;
             case SLAB -> SLAB_ROTOR;
             case INLINE -> INLINE_ROTOR;
             case MINI -> MINI_ROTOR;

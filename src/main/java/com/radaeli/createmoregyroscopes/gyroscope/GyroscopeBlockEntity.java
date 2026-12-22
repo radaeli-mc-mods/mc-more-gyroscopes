@@ -268,7 +268,7 @@ public class GyroscopeBlockEntity extends KineticBlockEntity implements BlockEnt
       this.effectiveSpeed.tickChaser();
       if (this.level != null) {
          if (this.level.isClientSide) {
-            this.angle = this.angle + this.effectiveSpeed.getValue() * 3.0F / 10.0F;
+            this.angle = this.angle + this.effectiveSpeed.getValue() * GyroscopePose.visualSpinMultiplier(this.variant()) * 3.0F / 10.0F;
             this.angle %= 360.0F;
             this.indicatorX.chase(this.getOwnSignalX() / 15.0F, 0.15F, Chaser.EXP);
             this.indicatorZ.chase(this.getOwnSignalZ() / 15.0F, 0.15F, Chaser.EXP);

@@ -8,24 +8,16 @@ import org.joml.Vector3f;
 
 /** Transforms shared by the block entity renderers, Flywheel visuals, and the item renderer. */
 public final class GyroscopePose {
-    /**
-     * The standard rotor model (flywheel.json) spans y 6..11 around its centre at 8.5 px. Floor-mounted, it sits
-     * 2 px higher (rim at y 9..12, hub resting on the half shaft at y 8); ceiling-mounted, the mirror of that.
-     * Must match ROTOR_DROP in blockbench/gyroscope/export-assets.mjs.
-     */
-    private static final float STANDARD_ROTOR_LIFT = 2 / 16F;
-    private static final float STANDARD_ROTOR_LIFT_INVERTED = -3 / 16F;
     /** Slab source centre y 6, exported centre y 8. Matches ROTOR_DROP in its exporter. */
     private static final float SLAB_ROTOR_OFFSET = 2 / 16F;
-    /** Electric & Mini Battery rotors sit at y 10 on mount DOWN (2 px away from mount). Matches ROTOR_DROP = 2. */
+    /** Standard, Electric & Mini Battery rotors sit at y 10 on mount DOWN (2 px away from mount). Matches ROTOR_DROP = 2. */
     private static final float MOTOR_ROTOR_LIFT = 2 / 16F;
 
     /** Rotor model translation from the block origin. */
     public static Vector3f rotorOffset(GyroVariant variant, Direction mount) {
         return switch (variant) {
-            case STANDARD -> new Vector3f(0, mount == Direction.UP ? STANDARD_ROTOR_LIFT_INVERTED : STANDARD_ROTOR_LIFT, 0);
             case SLAB -> mount.step().mul(SLAB_ROTOR_OFFSET);
-            case ELECTRIC, MINI_BATTERY -> mount.step().mul(-MOTOR_ROTOR_LIFT);
+            case STANDARD, ELECTRIC, MINI_BATTERY -> mount.step().mul(-MOTOR_ROTOR_LIFT);
             // Mini, Inline, and Passive rotors are centred at (8,8,8): ROTOR_DROP = 0.
             case MINI, INLINE, PASSIVE -> new Vector3f();
         };
@@ -51,6 +43,11 @@ public final class GyroscopePose {
 
     /** The inline rotor is fixed to its shaft; every other rotor holds its attitude against the ship. */
     public static boolean isGimballed(GyroVariant variant) { return variant != GyroVariant.INLINE; }
+
+    /** Visual spin multiplier for the flywheel to avoid stroboscopic slow-down at full speed. */
+    public static float visualSpinMultiplier(GyroVariant variant) {
+        return variant == GyroVariant.STANDARD ? 1.5F : 1.0F;
+    }
 
     /** Rotor spin before orientation compensation. */
     public static Quaternionf rotorSpin(GyroVariant variant, BlockState state, float flywheelRadians, float shaftRadians, Quaternionf dest) {

@@ -63,6 +63,7 @@ class GyroscopeResourcesTest {
     @Test void compactRotorsHaveOnePixelOfClearanceFromEveryFixedPartOnEveryMount() throws Exception {
         // Rotor mass (guide §3): rim, four counterweights, four spokes and hub, 13 cubes like the inline flywheel.
         // The mini's rim is 4 px tall; the slab's stays 2 px, limited by the clearance to its riveted corners.
+        assertGimballedClearance(GyroVariant.STANDARD, 13, Math.sqrt(29), Set.of(), Direction.DOWN, Direction.UP);
         assertGimballedClearance(GyroVariant.MINI, 13, Math.sqrt(24), Set.of(), Direction.values());
         assertGimballedClearance(GyroVariant.SLAB, 13, Math.sqrt(21), Set.of(), Direction.DOWN, Direction.UP);
         // Non-kinetic M3 variants replace Create's external shaft with a central 2x2 internal spindle + bearing/motor collar.
@@ -180,7 +181,8 @@ class GyroscopeResourcesTest {
         assertTrue(maxY<=16.0,"swashplate rises to y "+maxY);
     }
     @Test void everyPartialModelExistsAndUsesNoUpstreamAssets() throws Exception {
-        for(String model:List.of("gyroscope/base","gyroscope/flywheel","gyroscope/indicator","gyroscope_slab/base","gyroscope_slab/rotor","gyroscope_slab/indicator",
+        for(String model:List.of("gyroscope/base","gyroscope/rotor","gyroscope/indicator",
+                "gyroscope_slab/base","gyroscope_slab/rotor","gyroscope_slab/indicator",
                 "inline_gyroscope/base","inline_gyroscope/rotor","inline_gyroscope/indicator","mini_gyroscope/base","mini_gyroscope/rotor","mini_gyroscope/indicator",
                 "electric_gyroscope/base","electric_gyroscope/rotor","electric_gyroscope/indicator","electric_gyroscope/led",
                 "passive_gyroscope/base","passive_gyroscope/rotor","passive_gyroscope/indicator",

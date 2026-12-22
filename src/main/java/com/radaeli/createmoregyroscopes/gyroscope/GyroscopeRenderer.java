@@ -23,7 +23,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 public class GyroscopeRenderer extends SafeBlockEntityRenderer<GyroscopeBlockEntity> {
-   private static final int REDSTONE_OFF = -11140863;
+   static final int REDSTONE_OFF = -11140863;
    private static final int REDSTONE_ON = -3342336;
 
    public GyroscopeRenderer(Context context) {
@@ -31,12 +31,15 @@ public class GyroscopeRenderer extends SafeBlockEntityRenderer<GyroscopeBlockEnt
 
    protected void renderSafe(GyroscopeBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource buffer, int light, int overlay) {
       renderRedstoneStrips(be, partialTicks, ms, buffer, light);
+      if (be.variant() == GyroVariant.STANDARD) {
+         renderMotionBlurTrails(be, partialTicks, ms, buffer, light);
+      }
       if (!VisualizationManager.supportsVisualization(be.getLevel())) {
          VertexConsumer vb = buffer.getBuffer(RenderType.cutout());
          BlockState state = be.getBlockState();
          GyroVariant variant = be.variant();
          Direction mount = ((GyroBlock)state.getBlock()).mountDirection(state);
-         float flywheelSpeed = be.effectiveSpeedAt(partialTicks) * 3.0F / 10.0F;
+         float flywheelSpeed = be.effectiveSpeedAt(partialTicks) * GyroscopePose.visualSpinMultiplier(variant) * 3.0F / 10.0F;
          float flywheelAngle = be.getAngle() + flywheelSpeed * partialTicks;
          float shaftAngle = KineticBlockEntityRenderer.getAngleForBe(be, be.getBlockPos(), ((IRotate)state.getBlock()).getRotationAxis(state));
          ClientSubLevel subLevel = Sable.HELPER.getContainingClient(be);
@@ -72,6 +75,57 @@ public class GyroscopeRenderer extends SafeBlockEntityRenderer<GyroscopeBlockEnt
                .renderInto(ms, vb);
             ms.popPose();
          }
+      }
+   }
+
+   private static void renderMotionBlurTrails(GyroscopeBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource buffer, int light) {
+      float rpm = be.effectiveSpeedAt(partialTicks);
+      float absRpm = Math.abs(rpm);
+      float blur = Math.clamp((absRpm - 64.0F) / (256.0F - 64.0F), 0.0F, 1.0F);
+      if (blur <= 0.01F) {
+         return;
+      }
+      BlockState state = be.getBlockState();
+      GyroVariant variant = be.variant();
+      Direction mount = ((GyroBlock)state.getBlock()).mountDirection(state);
+      float flywheelSpeed = rpm * GyroscopePose.visualSpinMultiplier(variant) * 3.0F / 10.0F;
+      float flywheelAngle = be.getAngle() + flywheelSpeed * partialTicks;
+      ClientSubLevel subLevel = Sable.HELPER.getContainingClient(be);
+      Quaternionf comp = subLevel != null && GyroscopePose.isGimballed(variant)
+         ? new Quaternionf(subLevel.renderPose(partialTicks).orientation()).invert()
+         : null;
+      Vector3f offset = GyroscopePose.rotorOffset(variant, mount);
+      Quaternionf rest = GyroscopePose.rotorRest(variant, mount, new Quaternionf());
+      VertexConsumer translucentVb = buffer.getBuffer(RenderType.translucent());
+      float sign = Math.signum(rpm);
+
+      float[] trailOffsets = { -16.0F, -32.0F };
+      float[] trailScales = { 0.996F, 0.992F };
+      int[] trailAlphas = { Math.round(80 * blur), Math.round(40 * blur) };
+      int[][] trailRgb = { { 255, 240, 200 }, { 255, 232, 185 } };
+
+      for (int i = 0; i < trailOffsets.length; i++) {
+         Quaternionf spin = GyroscopePose.rotorSpin(variant, state, (float)Math.toRadians(flywheelAngle + trailOffsets[i] * sign), 0.0F, new Quaternionf());
+         ms.pushPose();
+         if (comp != null) {
+            Vector3f pivot = GyroscopePose.compensationPivot(variant, mount);
+            ms.translate(pivot.x, pivot.y, pivot.z);
+            ms.mulPose(comp);
+            ms.translate(-pivot.x, -pivot.y, -pivot.z);
+         }
+         ms.translate(0.5F + offset.x, 0.5F + offset.y, 0.5F + offset.z);
+         ms.scale(trailScales[i], trailScales[i], trailScales[i]);
+         ms.translate(-0.5F - offset.x, -0.5F - offset.y, -0.5F - offset.z);
+
+         CachedBuffers.partial(GyroscopePartialModels.rotor(variant), state)
+            .translate(0.5F + offset.x, 0.5F + offset.y, 0.5F + offset.z)
+            .rotate(rest)
+            .rotate(spin)
+            .translate(-0.5F, -0.5F, -0.5F)
+            .color(trailRgb[i][0], trailRgb[i][1], trailRgb[i][2], trailAlphas[i])
+            .light(light)
+            .renderInto(ms, translucentVb);
+         ms.popPose();
       }
    }
 

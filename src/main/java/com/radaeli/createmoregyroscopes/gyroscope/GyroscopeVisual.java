@@ -75,7 +75,7 @@ public class GyroscopeVisual extends AbstractBlockEntityVisual<GyroscopeBlockEnt
 
    public void beginFrame(Context context) {
       float partialTick = context.partialTick();
-      float flywheelSpeed = this.blockEntity.effectiveSpeedAt(partialTick) * 3.0F / 10.0F;
+      float flywheelSpeed = this.blockEntity.effectiveSpeedAt(partialTick) * GyroscopePose.visualSpinMultiplier(this.variant) * 3.0F / 10.0F;
       float flywheelAngle = this.blockEntity.getAngle() + flywheelSpeed * partialTick;
       Direction.Axis axis = ((IRotate)this.blockState.getBlock()).getRotationAxis(this.blockState);
       float shaftAngle = KineticBlockEntityRenderer.getAngleForBe(this.blockEntity, this.pos, axis);
