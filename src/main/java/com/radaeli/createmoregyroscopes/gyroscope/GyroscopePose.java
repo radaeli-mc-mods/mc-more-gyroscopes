@@ -42,16 +42,21 @@ public final class GyroscopePose {
     }
 
     /** The inline rotor is fixed to its shaft; every other rotor holds its attitude against the ship. */
-    public static boolean isGimballed(GyroVariant variant) { return variant != GyroVariant.INLINE; }
+    public static boolean isGimballed(GyroVariant variant) {
+        return variant != GyroVariant.INLINE;
+    }
 
     /** Visual spin multiplier for the flywheel to avoid stroboscopic slow-down at full speed. */
     public static float visualSpinMultiplier(GyroVariant variant) {
-        return variant == GyroVariant.STANDARD ? 1.5F : 1.0F;
+        return switch (variant) {
+            case STANDARD, SLAB, MINI -> 1.5F;
+            default -> 1.0F;
+        };
     }
 
     /** Rotor spin before orientation compensation. */
     public static Quaternionf rotorSpin(GyroVariant variant, BlockState state, float flywheelRadians, float shaftRadians, Quaternionf dest) {
-        if (variant != GyroVariant.INLINE) return dest.rotationY(flywheelRadians);
+        if (isGimballed(variant)) return dest.rotationY(flywheelRadians);
         var positive = ((GyroBlock) state.getBlock()).mountDirection(state).getOpposite().step();
         return dest.rotationTo(new Vector3f(0, 1, 0), positive).rotateY(shaftRadians);
     }

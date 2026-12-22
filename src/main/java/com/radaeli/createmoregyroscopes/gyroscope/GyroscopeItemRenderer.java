@@ -58,7 +58,7 @@ public class GyroscopeItemRenderer extends CustomRenderedItemModelRenderer {
             ms.popPose();
         }
 
-        if (variant == GyroVariant.STANDARD) {
+        if (variant.isKinetic()) {
             ms.pushPose();
             ms.translate(-0.5F, -0.5F, -0.5F);
             CachedBuffers.partial(GyroscopePartialModels.indicator(variant), state)

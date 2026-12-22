@@ -1,7 +1,7 @@
 {
   "textures": {
-    "particle": "minecraft:block/white_concrete",
-    "strip": "minecraft:block/white_concrete"
+    "particle": "create_more_gyroscopes:block/inline_gyroscope_indicator",
+    "strip": "create_more_gyroscopes:block/inline_gyroscope_indicator"
   },
   "elements": [
     {
@@ -13,19 +13,10 @@
       "to": [
         11,
         1,
-        1.01
+        1
       ],
       "faces": {
         "north": {
-          "uv": [
-            0,
-            0,
-            6,
-            1
-          ],
-          "texture": "#strip"
-        },
-        "south": {
           "uv": [
             0,
             0,
@@ -40,7 +31,7 @@
       "from": [
         5,
         0,
-        14.99
+        15
       ],
       "to": [
         11,
@@ -48,15 +39,6 @@
         15.01
       ],
       "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            6,
-            1
-          ],
-          "texture": "#strip"
-        },
         "south": {
           "uv": [
             0,
@@ -77,19 +59,10 @@
       "to": [
         11,
         16,
-        1.01
+        1
       ],
       "faces": {
         "north": {
-          "uv": [
-            0,
-            0,
-            6,
-            1
-          ],
-          "texture": "#strip"
-        },
-        "south": {
           "uv": [
             0,
             0,
@@ -104,7 +77,7 @@
       "from": [
         5,
         15,
-        14.99
+        15
       ],
       "to": [
         11,
@@ -112,15 +85,6 @@
         15.01
       ],
       "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            6,
-            1
-          ],
-          "texture": "#strip"
-        },
         "south": {
           "uv": [
             0,
