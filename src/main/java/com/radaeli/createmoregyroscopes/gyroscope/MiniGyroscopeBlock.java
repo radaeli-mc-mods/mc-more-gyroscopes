@@ -30,8 +30,15 @@ public class MiniGyroscopeBlock extends DirectionalKineticBlock implements IBE<G
     private static final VoxelShape WEST = box(0, 4, 4, 10, 12, 12);
     private static final VoxelShape EAST = box(6, 4, 4, 16, 12, 12);
 
+    private final GyroVariant variant;
+
     public MiniGyroscopeBlock(Properties properties) {
+        this(properties, GyroVariant.MINI);
+    }
+
+    public MiniGyroscopeBlock(Properties properties, GyroVariant variant) {
         super(properties);
+        this.variant = variant;
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.DOWN));
     }
 
@@ -50,7 +57,7 @@ public class MiniGyroscopeBlock extends DirectionalKineticBlock implements IBE<G
         };
     }
 
-    @Override public GyroVariant variant() { return GyroVariant.MINI; }
+    @Override public GyroVariant variant() { return this.variant; }
 
     @Override public Direction mountDirection(BlockState state) { return state.getValue(FACING); }
 

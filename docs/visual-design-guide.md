@@ -215,8 +215,8 @@ No review de design de 2026-12-10 o usuário escolheu o **rotor alto**: o mini r
 
 | Peça | Cubos | Medidas (mount DOWN) |
 | --- | --- | --- |
-| Pé de mancal | 8 | Anel de 1 px em x/z 4..12 em volta do furo 5..11, **y 0..2 em todo o perímetro**. Topo de latão (bucha) preso por cantos de ferro rebitados; laterais com lábio aceso e ranhura escura da faixa; anel de latão na face de montagem |
-| Aro | 4 | Externo 4..12, chanfro de 2 px, largura de 1 px, **4 px de altura** (y 6..10), marca de balanceamento no lado norte |
+| Pé de mancal | 8 | Anel de 1 px em x/z 4..12 em volta do furo 5..11, **y 0..2 em todo o perímetro**. Cantos externos em ferro escuro-médio (`4`/`3`) + bisel claro modulado (`898988`) sobre a ranhura de redstone; topo em bucha de latão presa pelos 4 cantos rebitados; anel de latão chanfrado na face de montagem |
+| Aro | 4 | Externo 4..12, chanfro de 2 px, largura de 1 px, **4 px de altura** (y 6..10), latão usinado contínuo sem faixa escura (`1,5×` + pós-imagens coaxiais acima de `64 RPM`) |
 | Contrapesos | 4 | Colunas de latão 1×4×1 px nos degraus do chanfro (x/z 5..6 e 10..11), fechando o octógono |
 | Raios | 4 | 2 px de largura, 1 px de comprimento e 2 px de altura, y 7..9 |
 | Cubo | 1 | Ferro, x/z 6..10, y 6..10, com buchas de latão no topo e na base; centro do rotor (8, 8, 8) |
@@ -245,9 +245,9 @@ inferior quando o eixo está em Z.
 
 | Peça | Cubos | Medidas (eixo Y) |
 | --- | --- | --- |
-| Placas de mancal | 16 | x/z 1..15, y 0..2 e 14..16, oito peças por placa; furo 5..11 e bucha de latão na face externa |
-| Longarinas | 2 | 2×2 px em x 1..3 e 13..15, z 1..3, y 2..14 |
-| Aro | 4 | Externo 3..13, chanfro de 2 px, largura de 1 px, **4 px de altura** (y 6..10), marca de balanceamento escura no lado norte |
+| Placas de mancal | 16 | x/z 1..15, y 0..2 e 14..16, oito peças por placa; perfil unificado (borda externa escura + bisel interno claro + rebites nos 4 cantos), furo 5..11 e bucha chanfrada de latão na face externa |
+| Longarinas | 2 | 2×2 px em x 1..3 e 13..15, z 1..3, y 2..14, mesmo perfil espelhado de 2 px das colunas do gyroscope (sem rebites alternados) |
+| Aro | 4 | Externo 3..13, chanfro de 2 px, largura de 1 px, **4 px de altura** (y 6..10), latão usinado contínuo sem faixa escura (sincronizado ao shaft + pós-imagens coaxiais acima de `64 RPM`) |
 | Contrapesos | 4 | Colunas de latão 1×4×1 px nos degraus do chanfro (x/z 4..5 e 11..12), fechando o aro num octógono |
 | Raios | 4 | 2 px de largura, 1 px de comprimento e 2 px de altura, y 7..9 |
 | Cubo | 1 | Ferro, x/z 5..11, y 6..10, com faces de bucha em latão (topo e base pintados); mais largo que o shaft para evitar faces coplanares |
@@ -276,10 +276,10 @@ O modelo está em mount `DOWN` e a carcaça gira 180° sobre X no teto.
 
 | Peça | Cubos | Medidas (mount DOWN) |
 | --- | --- | --- |
-| Cantos rebitados | 4 | Seção 4×4 px, y 0..8 |
-| Soleiras e bordas do poço | 8 | Seção 2×2 px, y 0..2 e 6..8, deixando janelas de 8×4 px |
-| Fundo e encaixe | 6 | y 0..1, furo x/z 5..11 e anel de latão voltado ao mount |
-| Aro e raios | 8 | Aro externo de 8×8 px, chanfros em degrau de 2 px, y 5..7; raios de 2 px de altura |
+| Cantos rebitados | 4 | Seção 4×4 px, y 0..8, perfil unificado (borda externa escura + bisel interno nas janelas + chapa modulada + rebites nos cantos) |
+| Soleiras e bordas do poço | 8 | Seção 2×2 px, y 0..2 e 6..8, perfil de 2 px unificado ao `gyroscope`, deixando janelas de 8×4 px |
+| Fundo e encaixe | 6 | y 0..1, furo x/z 5..11 e anel de latão chanfrado voltado ao mount |
+| Aro e raios | 8 | Aro externo de 8×8 px, chanfros em degrau de 2 px, y 5..7, latão contínuo sem faixa escura (`1,5×` + pós-imagens acima de `64 RPM`); raios de 2 px de altura |
 | Contrapesos | 4 | Colunas de latão 1×2×1 px nos degraus do chanfro (x/z 5..6 e 10..11), fechando o octógono |
 | Cubo | 1 | Ferro, x/z 6..10, y 4..8, com buchas de latão no topo e na base, centro (8, 6, 8) |
 

@@ -25,11 +25,18 @@ public class InlineGyroscopeBlock extends RotatedPillarKineticBlock implements I
     private static final VoxelShape Y = box(1, 0, 1, 15, 16, 15);
     private static final VoxelShape Z = box(1, 1, 0, 15, 15, 16);
 
+    private final GyroVariant variant;
+
     public InlineGyroscopeBlock(Properties properties) {
-        super(properties);
+        this(properties, GyroVariant.INLINE);
     }
 
-    @Override public GyroVariant variant() { return GyroVariant.INLINE; }
+    public InlineGyroscopeBlock(Properties properties, GyroVariant variant) {
+        super(properties);
+        this.variant = variant;
+    }
+
+    @Override public GyroVariant variant() { return this.variant; }
 
     @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return switch (state.getValue(AXIS)) {

@@ -31,7 +31,7 @@ public class GyroscopeRenderer extends SafeBlockEntityRenderer<GyroscopeBlockEnt
 
    protected void renderSafe(GyroscopeBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource buffer, int light, int overlay) {
       renderRedstoneStrips(be, partialTicks, ms, buffer, light);
-      if (be.variant() == GyroVariant.STANDARD) {
+      if (hasMotionBlurTrails(be.variant())) {
          renderMotionBlurTrails(be, partialTicks, ms, buffer, light);
       }
       if (!VisualizationManager.supportsVisualization(be.getLevel())) {
@@ -78,6 +78,13 @@ public class GyroscopeRenderer extends SafeBlockEntityRenderer<GyroscopeBlockEnt
       }
    }
 
+   private static boolean hasMotionBlurTrails(GyroVariant variant) {
+      return switch (variant) {
+         case STANDARD, SLAB, INLINE, MINI -> true;
+         default -> false;
+      };
+   }
+
    private static void renderMotionBlurTrails(GyroscopeBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource buffer, int light) {
       float rpm = be.effectiveSpeedAt(partialTicks);
       float absRpm = Math.abs(rpm);
@@ -90,6 +97,7 @@ public class GyroscopeRenderer extends SafeBlockEntityRenderer<GyroscopeBlockEnt
       Direction mount = ((GyroBlock)state.getBlock()).mountDirection(state);
       float flywheelSpeed = rpm * GyroscopePose.visualSpinMultiplier(variant) * 3.0F / 10.0F;
       float flywheelAngle = be.getAngle() + flywheelSpeed * partialTicks;
+      float shaftAngle = KineticBlockEntityRenderer.getAngleForBe(be, be.getBlockPos(), ((IRotate)state.getBlock()).getRotationAxis(state));
       ClientSubLevel subLevel = Sable.HELPER.getContainingClient(be);
       Quaternionf comp = subLevel != null && GyroscopePose.isGimballed(variant)
          ? new Quaternionf(subLevel.renderPose(partialTicks).orientation()).invert()
@@ -105,7 +113,11 @@ public class GyroscopeRenderer extends SafeBlockEntityRenderer<GyroscopeBlockEnt
       int[][] trailRgb = { { 255, 240, 200 }, { 255, 232, 185 } };
 
       for (int i = 0; i < trailOffsets.length; i++) {
-         Quaternionf spin = GyroscopePose.rotorSpin(variant, state, (float)Math.toRadians(flywheelAngle + trailOffsets[i] * sign), 0.0F, new Quaternionf());
+         float trailRad = (float)Math.toRadians(trailOffsets[i] * sign);
+         Quaternionf spin = GyroscopePose.rotorSpin(variant, state,
+            (float)Math.toRadians(flywheelAngle) + trailRad,
+            shaftAngle + trailRad,
+            new Quaternionf());
          ms.pushPose();
          if (comp != null) {
             Vector3f pivot = GyroscopePose.compensationPivot(variant, mount);
