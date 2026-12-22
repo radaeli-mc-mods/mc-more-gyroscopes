@@ -1,7 +1,7 @@
 {
   "textures": {
-    "particle": "minecraft:block/white_concrete",
-    "bar": "minecraft:block/white_concrete"
+    "particle": "create_more_gyroscopes:block/mini_battery_gyroscope_indicator",
+    "bar": "create_more_gyroscopes:block/mini_battery_gyroscope_indicator"
   },
   "elements": [
     {
@@ -13,15 +13,15 @@
       "to": [
         6,
         3,
-        3.99
+        4
       ],
       "faces": {
         "north": {
           "uv": [
             0,
-            0,
             1,
-            1
+            1,
+            2
           ],
           "texture": "#bar"
         }

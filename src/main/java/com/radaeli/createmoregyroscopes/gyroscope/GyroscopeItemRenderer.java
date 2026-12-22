@@ -58,22 +58,22 @@ public class GyroscopeItemRenderer extends CustomRenderedItemModelRenderer {
             ms.popPose();
         }
 
-        if (variant.isKinetic()) {
-            ms.pushPose();
-            ms.translate(-0.5F, -0.5F, -0.5F);
-            CachedBuffers.partial(GyroscopePartialModels.indicator(variant), state)
-                    .color(GyroscopeRenderer.REDSTONE_OFF)
-                    .light(light)
-                    .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
-            CachedBuffers.partial(GyroscopePartialModels.indicator(variant), state)
-                    .translate(0.5F, 0.0F, 0.5F)
-                    .rotateYDegrees(90.0F)
-                    .translate(-0.5F, 0.0F, -0.5F)
-                    .color(GyroscopeRenderer.REDSTONE_OFF)
-                    .light(light)
-                    .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
-            ms.popPose();
-        } else if (variant == GyroVariant.ELECTRIC) {
+        ms.pushPose();
+        ms.translate(-0.5F, -0.5F, -0.5F);
+        CachedBuffers.partial(GyroscopePartialModels.indicator(variant), state)
+                .color(GyroscopeRenderer.REDSTONE_OFF)
+                .light(light)
+                .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
+        CachedBuffers.partial(GyroscopePartialModels.indicator(variant), state)
+                .translate(0.5F, 0.0F, 0.5F)
+                .rotateYDegrees(90.0F)
+                .translate(-0.5F, 0.0F, -0.5F)
+                .color(GyroscopeRenderer.REDSTONE_OFF)
+                .light(light)
+                .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
+        ms.popPose();
+
+        if (variant == GyroVariant.ELECTRIC) {
             ms.pushPose();
             ms.translate(-0.5F, -0.5F, -0.5F);
             CachedBuffers.partial(GyroscopePartialModels.ELECTRIC_LED, state)

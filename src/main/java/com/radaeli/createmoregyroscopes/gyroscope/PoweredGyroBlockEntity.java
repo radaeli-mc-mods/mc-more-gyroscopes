@@ -474,7 +474,7 @@ public class PoweredGyroBlockEntity extends BlockEntity
         }
         visualSpeed.chase(targetRpm, SPEED_CHASE_RATE, Chaser.EXP);
         visualSpeed.tickChaser();
-        angle = (angle + visualSpeed.getValue() * 3.0F / 10.0F) % 360.0F;
+        angle = (angle + visualSpeed.getValue() * GyroscopePose.visualSpinMultiplier(variant()) * 3.0F / 10.0F) % 360.0F;
         indicatorX.chase(getOwnSignalX() / 15.0F, INDICATOR_CHASE_RATE, Chaser.EXP);
         indicatorZ.chase(getOwnSignalZ() / 15.0F, INDICATOR_CHASE_RATE, Chaser.EXP);
         indicatorX.tickChaser();
