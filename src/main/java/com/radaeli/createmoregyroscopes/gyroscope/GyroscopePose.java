@@ -49,7 +49,7 @@ public final class GyroscopePose {
     /** Visual spin multiplier for the flywheel to avoid stroboscopic slow-down at full speed. */
     public static float visualSpinMultiplier(GyroVariant variant) {
         return switch (variant) {
-            case STANDARD, SLAB, MINI -> 1.5F;
+            case STANDARD, SLAB, MINI, ELECTRIC, MINI_BATTERY -> 1.5F;
             default -> 1.0F;
         };
     }

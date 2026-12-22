@@ -240,6 +240,9 @@ class GyroscopeVariantTest {
         assertEquals(1.5f, GyroscopePose.visualSpinMultiplier(GyroVariant.SLAB));
         assertEquals(1.5f, GyroscopePose.visualSpinMultiplier(GyroVariant.MINI));
         assertEquals(1.0f, GyroscopePose.visualSpinMultiplier(GyroVariant.INLINE));
+        assertEquals(1.5f, GyroscopePose.visualSpinMultiplier(GyroVariant.ELECTRIC));
+        assertEquals(1.0f, GyroscopePose.visualSpinMultiplier(GyroVariant.PASSIVE));
+        assertEquals(1.5f, GyroscopePose.visualSpinMultiplier(GyroVariant.MINI_BATTERY));
         assertFalse(GyroscopePose.isGimballed(GyroVariant.INLINE));
     }
 

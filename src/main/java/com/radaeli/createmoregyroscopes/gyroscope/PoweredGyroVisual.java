@@ -43,7 +43,7 @@ public class PoweredGyroVisual extends AbstractBlockEntityVisual<PoweredGyroBloc
     @Override
     public void beginFrame(Context context) {
         float partialTick = context.partialTick();
-        float flywheelSpeed = this.blockEntity.visualSpeedAt(partialTick) * 3.0F / 10.0F;
+        float flywheelSpeed = this.blockEntity.visualSpeedAt(partialTick) * GyroscopePose.visualSpinMultiplier(this.variant) * 3.0F / 10.0F;
         float flywheelAngle = this.blockEntity.getAngle() + flywheelSpeed * partialTick;
         this.computeCompensation(partialTick, this.compensation);
         GyroscopePose.rotorSpin(this.variant, this.blockState, (float) Math.toRadians(flywheelAngle), 0.0F, this.spin);

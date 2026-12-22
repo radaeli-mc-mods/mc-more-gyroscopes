@@ -1,7 +1,7 @@
 {
   "textures": {
-    "particle": "minecraft:block/white_concrete",
-    "led": "minecraft:block/white_concrete"
+    "particle": "create_more_gyroscopes:block/electric_gyroscope_indicator",
+    "led": "create_more_gyroscopes:block/electric_gyroscope_indicator"
   },
   "elements": [
     {
@@ -13,17 +13,18 @@
       "to": [
         4,
         2,
-        -0.01
+        0
       ],
       "faces": {
         "north": {
           "uv": [
             0,
-            0,
+            1,
             2,
-            1
+            2
           ],
-          "texture": "#led"
+          "texture": "#led",
+          "cullface": "north"
         }
       }
     },
@@ -31,7 +32,7 @@
       "from": [
         12,
         1,
-        16.01
+        16
       ],
       "to": [
         14,
@@ -42,11 +43,12 @@
         "south": {
           "uv": [
             0,
-            0,
+            1,
             2,
-            1
+            2
           ],
-          "texture": "#led"
+          "texture": "#led",
+          "cullface": "south"
         }
       }
     },
@@ -57,7 +59,7 @@
         12
       ],
       "to": [
-        -0.01,
+        0,
         2,
         14
       ],
@@ -65,17 +67,18 @@
         "west": {
           "uv": [
             0,
-            0,
+            1,
             2,
-            1
+            2
           ],
-          "texture": "#led"
+          "texture": "#led",
+          "cullface": "west"
         }
       }
     },
     {
       "from": [
-        16.01,
+        16,
         1,
         2
       ],
@@ -88,11 +91,12 @@
         "east": {
           "uv": [
             0,
-            0,
+            1,
             2,
-            1
+            2
           ],
-          "texture": "#led"
+          "texture": "#led",
+          "cullface": "east"
         }
       }
     }

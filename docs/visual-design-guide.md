@@ -305,11 +305,11 @@ em `HORIZONTAL_FACING` (frente padrão em `north`) e sem shaft.
 
 | Peça | Cubos | Medidas (frente NORTH) |
 | --- | --- | --- |
-| Carcaça | 1 | `16×10×16 px`, y 0..10. Laterais compostas com a borda: lábio aceso, junta sob a borda, fileira de rebites, bloco de três venezianas escuras e rodapé sombreado. O topo é o piso do poço, com fendas escuras de 4×1 sob as bielas e quatro rebites no pé do mastro |
-| Borda e cantos | 8 | Borda de 2 px, y 10..13, rebites em pares no topo, paredes internas em sombra; quatro cantos `2×3×2` |
-| Pinos de canto | 4 | `2×3×2`, y 13..16, rebite na lateral. Fecham a silhueta do bloco e a caixa do modelo assado |
+| Carcaça | 1 | `16×10×16 px`, y 0..10. Laterais moduladas alinhadas ao `create:industrial_iron_block`: perímetro externo escuro-médio simétrico (`3`/`4`, `2`/`3` na base), aro superior chanfrado, junta rebaixada, 4 rebites estruturais por face (sem pilha dupla no aro) e três venezianas com profundidade. O topo é o piso do poço com fendas escuras `4×1` sob as bielas e quatro rebites no pé do mastro |
+| Borda e cantos | 8 | Borda de 2 px, y 10..13, perímetro escuro externo + chanfro interno claro modulado com rebites em pares no topo, paredes internas em sombra; quatro cantos `2×3×2` |
+| Pinos de canto | 4 | `2×3×2`, y 13..16, faces externas espelhadas (`post_nw/ne/sw/se`) dando continuidade direta ao contorno escuro externo e ao chanfro interno claro. Fecham a silhueta do bloco e a caixa do modelo assado |
 | Mastro | 1 | Ferro `2×3×2` em x/z 7..9, y 10..13 |
-| Prato (partial `swashplate`) | 4 | Octógono de latão `8×1×8`, y 13..14, chanfro de 1 px; olhais acesos sobre as bielas e marca de balanceamento (`b`) na aresta norte; cubo de ferro `2×1×2` em y 14..15 |
+| Prato (partial `swashplate`) | 4 | Octógono de latão usinado contínuo `8×1×8`, y 13..14, chanfro de 1 px (sem marca escura `bb`); olhais acesos sobre as bielas e cubo de ferro `2×1×2` em y 14..15 |
 | Biela (partial `pushrod`) | 1 | Latão `2×5×1` em x 7..9, z 4..5, y 8..13; 3 px ficam acima do piso em repouso. O renderer desenha a mesma biela nos quatro lados |
 
 O pivô do prato é (8, 13,5, 8) px (`GyroControllerRenderer.PIVOT_*` ↔ `PIVOT` no exportador). O prato e a biela são
@@ -372,12 +372,12 @@ mantém carga ao quebrar).
 
 | Peça | Cubos | Medidas (mount DOWN) |
 | --- | --- | --- |
-| Vigas da base | 4 | Perímetro de 2 px, y 0..3, com ranhura de redstone em x 5..11 (y 1..2) e moldura escura de LED 2×1 em x 12..14 (y 1..2) nas quatro faces |
+| Vigas da base | 4 | Perímetro de 2 px unificado ao `gyroscope` (externo escuro-médio `3`/`4`/`5`, `2`/`3` na base + chanfro interno claro modulado `8`/`9`, rebites só nos cantos), y 0..3, com ranhura de redstone (`electric_gyroscope_indicator.png`, `REDSTONE_OFF` no item) em x 5..11 (y 1..2) e moldura escura de LED 2×1 em x 12..14 (y 1..2) nas quatro faces |
 | Piso e terminal FE | 1 | `stator_floor`, x/z 2..14, y 0..1; face inferior fechada com placa de cobre, anel cerâmico e pino de latão |
 | Motor embobinado | 3 | Tambor de cobre `motor_drum` (x/z 5..11, y 1..4) com enrolamentos pintados, flanqueado por dois jugos de ferro rebitados (`motor_yoke_west/east`, x 4..5 e 11..12, z 6..10, y 1..4) |
 | Colar e eixo interno | 2 | `motor_collar` (x/z 6..10, y 4..5, topo de latão) e `spindle_low` (aço 2×2 em x/z 7..9, y 5..8) |
-| Colunas e quadro do topo | 8 | 4 colunas 2×2 (y 3..14) com anéis cerâmicos e quadro superior 2 px (y 14..16) |
-| Rotor de latão | 13 | Aro octogonal externo 4..12, y 8..12 (4 segmentos + 4 contrapesos + 4 raios + cubo de ferro 6..10 com buchas de latão); centro (8, 10, 8), `ROTOR_DROP = 2` |
+| Colunas e quadro do topo | 8 | 4 colunas 2×2 espelhadas (y 3..14, degradação suave `8→7→6`, sem escadinha) com colares isoladores cerâmicos no topo/base, barramento interno de cobre contínuo e quadro superior 2 px unificado (y 14..16) |
+| Rotor de latão | 13 | Aro octogonal externo 4..12, y 8..12 em latão usinado contínuo sem faixa escura `bb`, com faixa de indução em cobre no cubo (`6..10`), multiplicador visual `1,5×` e pós-imagens douradas acima de `64 RPM`; centro (8, 10, 8), `ROTOR_DROP = 2` |
 | LED emissivo (`led.json`) | 4 | Planos 2×1 a 0,01 px sobre a moldura de cada lado da base; fullbright verde piscante (ativo), âmbar rápido (brownout) ou escuro (desligado) |
 
 A varredura esférica do rotor é √24 ≈ 4,899 px em torno de (8, 10, 8). O ponto fixo externo mais próximo é o topo do
@@ -391,10 +391,10 @@ Linha **A — volante de inércia em berço duplo**, escolhida em 2026-12-14. Oc
 
 | Peça | Cubos | Medidas (mount DOWN) |
 | --- | --- | --- |
-| Vigas da base e piso maciço | 5 | Perímetro de 2 px (y 0..3) com ranhuras de redstone e chapa inferior fechada rebitada `base_floor` (x/z 2..14, y 0..2), sem furo de shaft |
+| Vigas da base e piso maciço | 5 | Perímetro de 2 px unificado ao `gyroscope` (y 0..3) com ranhuras de redstone limpas (`passive_gyroscope_indicator.png`, `REDSTONE_OFF` no item) e chapa inferior fechada rebitada `base_floor` (x/z 2..14, y 0..2), sem furo de shaft |
 | Mancais duplos e eixo interno | 4 | `bearing_bot` (x/z 6..10, y 2..3), `spindle_low` (7..9, y 3..6), `spindle_top` (7..9, y 10..13) e `bearing_top` (x/z 6..10, y 13..14), ambos com buchas de latão |
-| Colunas, quadro e ponte superior | 9 | 4 colunas 2×2 (y 3..14), quadro superior (y 14..16) e ponte central `top_bridge` (x 6..10, z 2..14, y 14..16) que segura o mancal superior |
-| Volante de inércia | 13 | Aro pesado de ferro fundido (4..12, y 6..10) com contrapesos, raios, buchas e marca de balanceamento clara em latão no lado norte; centro (8, 8, 8), `ROTOR_DROP = 0` |
+| Colunas, quadro e ponte superior | 9 | 4 colunas 2×2 espelhadas suaves (y 3..14), quadro superior unificado (y 14..16, rebites só nos cantos) e ponte central `top_bridge` (x 6..10, z 2..14, y 14..16) que segura o mancal superior |
+| Volante de inércia | 13 | Aro pesado de ferro fundido modulado (4..12, y 6..10) com contrapesos, raios e buchas em latão usinado limpo (giro suave a `40 RPM`, multiplicador `1,0×`, sem motion blur); centro (8, 8, 8), `ROTOR_DROP = 0` |
 
 Paleta 100% industrial iron + latão (sem cobre, sem cerâmica, sem emissivos). A varredura esférica é √24 ≈ 4,899 px;
 as faces externas mais próximas são `base_floor` (y 2) e `top_bridge` (y 14), ambas a 6,00 px do centro, deixando
@@ -409,9 +409,9 @@ Ocupa **8×12×8 px** no chão (6 faces de montagem, sem shaft), armazena FE par
 
 | Peça | Cubos | Medidas (mount DOWN) |
 | --- | --- | --- |
-| Bateria FE (3 camadas) | 3 | `bat_base` (4..12, y 0..1, ferro com pad de carga de cobre embaixo e ranhura de redstone), `bat_cell` (4..12, y 1..3, célula de cobre com cantos de ferro rebitados e moldura escura 6×1 em y 2..3), `bat_cap` (4..12, y 3..4, tampa rebitada com anel cerâmico) |
+| Bateria FE (3 camadas) | 3 | `bat_base` (4..12, y 0..1, ferro com cantos escuro-médios, pad de carga de cobre embaixo e ranhura de redstone limpa `mini_battery_gyroscope_indicator.png`, `REDSTONE_OFF` no item), `bat_cell` (4..12, y 1..3, célula de cobre com cantos de ferro e moldura escura 6×1 em y 2..3), `bat_cap` (4..12, y 3..4, tampa com borda chanfrada modulada `898988` e anel cerâmico) |
 | Mini motor e eixo interno | 2 | `mini_motor` (x/z 6..10, y 4..6, enrolamento de cobre com tampo de latão) e `spindle_low` (aço 2×2 em x/z 7..9, y 6..8) |
-| Rotor de latão | 13 | Mesmo rotor pesado do mini (4..12, y 8..12, centro (8, 10, 8), `ROTOR_DROP = 2`); gira junto com o mount (`GyroscopePose.rotorRest`) |
+| Rotor de latão | 13 | Rotor pesado contínuo sem faixa escura `bb`, com faixa de indução em cobre no cubo (4..12, y 8..12, centro (8, 10, 8), `ROTOR_DROP = 2`, multiplicador `1,5×` + pós-imagens acima de `64 RPM`); gira junto com o mount (`GyroscopePose.rotorRest`) |
 | Barra emissiva (`battery_segment.json`) | 1 | Segmento 1×1 replicado em 6 posições por face (4 faces) em fullbright: verde (> 55%), âmbar (21–55%), vermelho (<= 20%, piscando <= 15%) e escuro quando vazio |
 
 A varredura esférica do rotor é √24 ≈ 4,899 px em torno de (8, 10, 8). A face externa mais próxima é `bat_cap` (y 4),

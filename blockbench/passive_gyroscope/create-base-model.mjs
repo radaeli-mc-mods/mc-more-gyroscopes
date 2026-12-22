@@ -1,11 +1,11 @@
-// Bootstrap of the Passive Gyroscope, approved design line A ("inertial flywheel in double-bearing cradle").
-// Writes passive_gyroscope.bbmodel. 100% official industrial iron + brass palette (zero copper, zero ceramic,
-// zero emissive LED). Solid bolted mounting base (y=0, no Create shaft), double-bearing iron/brass cradle
-// with a top bridge and continuous vertical 2x2 steel axle, and a heavy cast-iron flywheel accented in brass.
-// Modelled for mount DOWN. Rotor centre is (8,8,8) so ROTOR_DROP = 0. Integer coords, 1 texel = 1 unit.
+// Bootstrap of the polished Passive Gyroscope preview (`passive_gyroscope`), design line A
+// ("inertial flywheel in double-bearing cradle"). Applies the unified 2-px industrial iron cage & mirrored
+// smooth columns standard, cohesive top bridge with brass bearing cap, modulated cast-iron flywheel rotor
+// accented in brass (100% iron + brass, zero copper/ceramic/LED), and clean beveled redstone indicator.
+// Integer coordinates, 1 texel per unit. Do NOT rerun over a refined .bbmodel.
 import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { texture, face, cube, group, writeProject, canvas, blit, checkMap } from '../_tools/bbtools.mjs';
+import { texture, face, cube, group, writeProject, canvas, blit, checkMap, mirror } from '../_tools/bbtools.mjs';
 
 const target = new URL('passive_gyroscope.bbmodel', import.meta.url);
 assert.ok(!existsSync(target), 'passive_gyroscope.bbmodel already exists; refine in Blockbench instead of rerunning bootstrap.');
@@ -14,114 +14,145 @@ const CAPS = 0, SIDES = 1, ROTOR = 2;
 const caps = canvas(32, 32, '3'), sides = canvas(32, 32, '3'), rotor = canvas(32, 32, '3');
 const paint = (img, name, x, y, map) => blit(img, checkMap(name, map, map[0].length, map.length), x, y);
 
-// Top of base perimeter (y 3) + stepped heavy cast-iron floor (y 2).
+// --- CAPS (32x32) ----------------------------------------------------------------------------
+// Top of base perimeter (y 3) + heavy modulated cast-iron floor (y 2) with corner bolts.
 paint(caps, 'base_top', 0, 0, [
-  '9999999999999998',
-  '9R888888888888R7',
-  '9844444444444487',
-  '984R55555555r487',
-  '9845666666665487',
-  '9845655555565487',
-  '9845654444565487',
-  '9845654334565487',
-  '9845654334565487',
-  '9845654444565487',
-  '9845655555565487',
-  '9845666666665487',
-  '984r55555555r487',
-  '9844444444444487',
-  '9R888888888888r7',
-  '8777777777777776',
+  '4545544554455454',
+  '4878878878878784',
+  '5844454454454485',
+  '474R55655655r474',
+  '5845655655655485',
+  '5855565455565585',
+  '4745654444565474',
+  '5855544334455585',
+  '5745644334465475',
+  '4855554444555584',
+  '5745655555565475',
+  '5845565565565485',
+  '484r55655655r484',
+  '5744544544544475',
+  '4878878878878784',
+  '4545544554455454',
 ]);
-// Solid bolted mounting plate (y 0): no shaft bore, no copper, pure mechanical anchor plate.
+// Solid bolted mounting plate (y 0): no shaft bore, no copper, pure mechanical anchor plate with brass bearing cap.
 paint(caps, 'bottom', 16, 0, [
-  '2222222222222222',
-  '2333333333333332',
-  '234r44444444r432',
-  '2343333333333432',
-  '2343444444443432',
-  '2343433333343432',
-  '234343cccc343432',
-  '234343c44c343432',
-  '234343c44c343432',
-  '234343cccc343432',
-  '2343433333343432',
-  '2343444444443432',
-  '2343333333333432',
-  '234r44444444r432',
-  '2333333333333332',
-  '2222222222222222',
+  '2222322222232222',
+  '23r3433433433r32',
+  '2344343343443332',
+  '3343433433434332',
+  '2334434343443432',
+  '2433433333343342',
+  '234334eddc433432',
+  '233434d44c434332',
+  '234334c44b433432',
+  '233434ccbb434332',
+  '3433433333343332',
+  '2343443434434432',
+  '2334334334334332',
+  '2343433433433432',
+  '23r3343334334r32',
+  '2222232222232222',
 ]);
-// Roof (y 16): top perimeter + central bearing bridge with brass bearing cap in center.
+// Roof (y 16): unified 2-px perimeter + central bearing bridge with machined brass upper cap.
 paint(caps, 'roof', 0, 16, [
-  '9999999999999998',
-  '9R888888888888R7',
-  '98............87',
-  '98............87',
-  '98............87',
-  '98............87',
-  '98............87',
-  '989999fffe999987',
-  '987777eddc777787',
-  '98............87',
-  '98............87',
-  '98............87',
-  '98............87',
-  '98............87',
-  '9R888888888888r7',
-  '8777777777777776',
+  '3445454454545443',
+  '4R887887887887R4',
+  '48............84',
+  '58............75',
+  '48............84',
+  '57............85',
+  '48............74',
+  '487878gffe878784',
+  '586767dccb767685',
+  '47............74',
+  '58............85',
+  '48............84',
+  '48............74',
+  '57............85',
+  '4R887887887887r4',
+  '3445454454545443',
 ]);
 paint(caps, 'roof_under', 16, 16, [
-  '2222222222222222',
-  '2333333333333332',
+  '2222322222232222',
+  '2334334334334332',
   ...Array(5).fill('23............32'),
-  '233333cccc333332',
-  '233333cccc333332',
+  '233433dccb334332',
+  '233333ccbb333332',
   ...Array(5).fill('23............32'),
-  '2333333333333332',
-  '2222222222222222',
+  '2334334334334332',
+  '2222232222232222',
 ]);
 
-// Sides: base outer with redstone slot x 5..11 (y 1..2), columns, top beams, bridge, bearings & axle.
+// --- SIDES (32x32) ---------------------------------------------------------------------------
 paint(sides, 'base_outer', 0, 0, [
-  '3999999999999993',
-  '3R766000000667R3',
-  '2333333333333332',
+  '3889889889889883',
+  '3R765000000567R3',
+  '2334333433343332',
 ]);
 paint(sides, 'base_inner', 16, 0, [
-  '3777777777777773',
-  '3666666666666663',
-  '2444444444444442',
+  '3776776677677773',
+  '3665665566566663',
+  '2443444344434442',
 ]);
 paint(sides, 'top_outer', 0, 3, [
-  '3999999999999993',
-  '2R555555555555R2',
+  '3445454454544443',
+  '3R898898898898R3',
 ]);
 paint(sides, 'top_inner', 16, 3, [
-  '3666666666666663',
-  '2444444444444442',
+  '3665665566566663',
+  '2443444344434442',
 ]);
-paint(sides, 'column_outer', 0, 5, ['97', 'R6', '76', '75', 'R6', '76', '75', 'R6', '76', '75', '43']);
-paint(sides, 'column_inner', 2, 5, ['76', 'r5', '65', '64', 'r5', '65', '64', 'r5', '65', '64', '32']);
-paint(sides, 'bridge_side', 4, 5, [
-  '9999feef9999',
-  '4555cddc5554',
-]);
-paint(sides, 'bearing_side', 4, 7, ['8R7r']);
-paint(sides, 'bearing_top', 4, 8, ['hggf', 'g87d', 'g76c', 'fdcb']);
-paint(sides, 'bearing_bot', 8, 8, ['dccb', 'c43b', 'c32b', 'bbbb']);
-paint(sides, 'spindle_side', 12, 8, ['85', '74', '64']);
 
-// Heavy cast-iron inertial flywheel rotor (dark industrial iron rim + crisp bevels + brass counterweights, spokes, balance mark & hub bushings).
+const colOuterL = ['38', '48', '48', '37', '48', '47', '37', '47', '36', '37', '36'];
+const colInnerL = ['36', '46', '35', '35', '45', '35', '35', '34', '34', '34', '24'];
+paint(sides, 'column_outer_L', 0, 5, colOuterL);
+paint(sides, 'column_outer_R', 2, 5, mirror(colOuterL));
+paint(sides, 'column_inner_L', 4, 5, colInnerL);
+paint(sides, 'column_inner_R', 6, 5, mirror(colInnerL));
+
+paint(sides, 'bridge_side', 8, 5, [
+  '4556gffe6554',
+  '3787dccb7873',
+]);
+paint(sides, 'bearing_side', 8, 7, ['4R7r']);
+paint(sides, 'bearing_top', 8, 8, ['hggf', 'g87d', 'g76c', 'fdcb']);
+paint(sides, 'bearing_bot', 12, 8, ['dccb', 'c43b', 'c32b', 'bbbb']);
+paint(sides, 'spindle_side', 16, 8, ['85', '74', '64']);
+
+// --- ROTOR (32x32) ---------------------------------------------------------------------------
+// Heavy modulated cast-iron inertial flywheel rim + brass corner weights, spokes & hub bushings (no jarring stripe).
 paint(rotor, 'rim_top', 0, 0, [
-  '..9ff8..', '.g....d.', '8......5', '8......5', '8......5', '7......5', '.e....c.', '..6554..',
+  '..8877..',
+  '.g....d.',
+  '7......5',
+  '7......5',
+  '6......4',
+  '6......4',
+  '.e....c.',
+  '..5544..',
 ]);
 paint(rotor, 'rim_bottom', 8, 0, [
-  '..2222..', '.b....b.', '2......2', '2......2', '2......2', '2......2', '.b....b.', '..2222..',
+  '..2222..',
+  '.b....b.',
+  '2......2',
+  '2......2',
+  '2......2',
+  '2......2',
+  '.b....b.',
+  '..2222..',
 ]);
-paint(rotor, 'rim_outer', 0, 8, ['89999998', '67777776', '45555554', '23333332']);
-paint(rotor, 'rim_mark', 0, 12, ['89fgge98', '67effd76', '45deec54', '23bccb32']);
-paint(rotor, 'rim_inner', 8, 8, ['555555', '444444', '333333', '222222']);
+paint(rotor, 'rim_outer', 0, 8, [
+  '78788787',
+  '56656656',
+  '45455454',
+  '23323332',
+]);
+paint(rotor, 'rim_inner', 8, 8, [
+  '555555',
+  '444444',
+  '333333',
+  '222222',
+]);
 paint(rotor, 'weight_side', 14, 8, ['g', 'f', 'd', 'b']);
 paint(rotor, 'spoke_top', 16, 0, ['fe', 'ed']);
 paint(rotor, 'spoke_bottom', 18, 0, ['cb', 'cb']);
@@ -145,6 +176,7 @@ const side = (tex, u, v, lo, hi, yTop, s, a, b) => {
   return face([u + l, v + yTop - b[1], u + r, v + yTop - a[1]], tex);
 };
 
+// --- Frame (18 fixed cubes) ------------------------------------------------------------------
 const baseBeam = (name, a, b, outer, inner) => cube(name, a, b, {
   up: top(CAPS, 0, 0, 0, 0, a, b), down: bottom(CAPS, 16, 0, 0, 16, a, b),
   ...Object.fromEntries(outer.map(s => [s, side(SIDES, 0, 0, 0, 16, 3, s, a, b)])),
@@ -155,10 +187,10 @@ const topBeam = (name, a, b, outer, inner) => cube(name, a, b, {
   ...Object.fromEntries(outer.map(s => [s, side(SIDES, 0, 3, 0, 16, 16, s, a, b)])),
   ...Object.fromEntries(inner.map(s => [s, side(SIDES, 16, 3, 0, 16, 16, s, a, b)])),
 }, 1);
-const column = (name, x, z, outer, inner) => cube(name, [x, 3, z], [x + 2, 14, z + 2], {
-  ...Object.fromEntries(outer.map(s => [s, fixed(SIDES, 0, 5, 2, 11)])),
-  ...Object.fromEntries(inner.map(s => [s, fixed(SIDES, 2, 5, 2, 11)])),
-}, 1);
+const colOuterLFace = fixed(SIDES, 0, 5, 2, 11);
+const colOuterRFace = fixed(SIDES, 2, 5, 2, 11);
+const colInnerLFace = fixed(SIDES, 4, 5, 2, 11);
+const colInnerRFace = fixed(SIDES, 6, 5, 2, 11);
 
 const frame = [
   baseBeam('base_north', [0, 0, 0], [16, 3, 2], ['north', 'west', 'east'], ['south']),
@@ -169,43 +201,43 @@ const frame = [
     up: top(CAPS, 0, 0, 0, 0, [2, 0, 2], [14, 2, 14]),
     down: bottom(CAPS, 16, 0, 0, 16, [2, 0, 2], [14, 2, 14]),
   }, 1),
-  // Double-bearing cradle + continuous vertical 2x2 steel axle
   cube('bearing_bot', [6, 2, 6], [10, 3, 10], {
-    north: fixed(SIDES, 4, 7, 4, 1), south: fixed(SIDES, 4, 7, 4, 1),
-    west: fixed(SIDES, 4, 7, 4, 1), east: fixed(SIDES, 4, 7, 4, 1),
-    up: fixed(SIDES, 4, 8, 4, 4),
+    north: fixed(SIDES, 8, 7, 4, 1), south: fixed(SIDES, 8, 7, 4, 1),
+    west: fixed(SIDES, 8, 7, 4, 1), east: fixed(SIDES, 8, 7, 4, 1),
+    up: fixed(SIDES, 8, 8, 4, 4),
   }, 2),
   cube('spindle_low', [7, 3, 7], [9, 6, 9], {
-    north: fixed(SIDES, 12, 8, 2, 3), south: fixed(SIDES, 12, 8, 2, 3),
-    west: fixed(SIDES, 12, 8, 2, 3), east: fixed(SIDES, 12, 8, 2, 3),
+    north: fixed(SIDES, 16, 8, 2, 3), south: fixed(SIDES, 16, 8, 2, 3),
+    west: fixed(SIDES, 16, 8, 2, 3), east: fixed(SIDES, 16, 8, 2, 3),
   }, 5),
   cube('spindle_top', [7, 10, 7], [9, 13, 9], {
-    north: fixed(SIDES, 12, 8, 2, 3), south: fixed(SIDES, 12, 8, 2, 3),
-    west: fixed(SIDES, 12, 8, 2, 3), east: fixed(SIDES, 12, 8, 2, 3),
+    north: fixed(SIDES, 16, 8, 2, 3), south: fixed(SIDES, 16, 8, 2, 3),
+    west: fixed(SIDES, 16, 8, 2, 3), east: fixed(SIDES, 16, 8, 2, 3),
   }, 5),
   cube('bearing_top', [6, 13, 6], [10, 14, 10], {
-    north: fixed(SIDES, 4, 7, 4, 1), south: fixed(SIDES, 4, 7, 4, 1),
-    west: fixed(SIDES, 4, 7, 4, 1), east: fixed(SIDES, 4, 7, 4, 1),
-    down: fixed(SIDES, 8, 8, 4, 4),
+    north: fixed(SIDES, 8, 7, 4, 1), south: fixed(SIDES, 8, 7, 4, 1),
+    west: fixed(SIDES, 8, 7, 4, 1), east: fixed(SIDES, 8, 7, 4, 1),
+    down: fixed(SIDES, 12, 8, 4, 4),
   }, 2),
-  column('column_nw', 0, 0, ['north', 'west'], ['south', 'east']),
-  column('column_ne', 14, 0, ['north', 'east'], ['south', 'west']),
-  column('column_sw', 0, 14, ['south', 'west'], ['north', 'east']),
-  column('column_se', 14, 14, ['south', 'east'], ['north', 'west']),
+  cube('column_nw', [0, 3, 0], [2, 14, 2], { west: colOuterLFace, north: colOuterRFace, south: colInnerLFace, east: colInnerRFace }, 3),
+  cube('column_ne', [14, 3, 0], [16, 14, 2], { north: colOuterLFace, east: colOuterRFace, west: colInnerLFace, south: colInnerRFace }, 3),
+  cube('column_sw', [0, 3, 14], [2, 14, 16], { south: colOuterLFace, west: colOuterRFace, east: colInnerLFace, north: colInnerRFace }, 3),
+  cube('column_se', [14, 3, 14], [16, 14, 16], { east: colOuterLFace, south: colOuterRFace, north: colInnerLFace, west: colInnerRFace }, 3),
   topBeam('top_north', [0, 14, 0], [16, 16, 2], ['north', 'west', 'east'], ['south']),
   topBeam('top_south', [0, 14, 14], [16, 16, 16], ['south', 'west', 'east'], ['north']),
   topBeam('top_west', [0, 14, 2], [2, 16, 14], ['west'], ['east']),
   topBeam('top_east', [14, 14, 2], [16, 16, 14], ['east'], ['west']),
   cube('top_bridge', [2, 14, 7], [14, 16, 9], {
-    north: fixed(SIDES, 4, 5, 12, 2), south: fixed(SIDES, 4, 5, 12, 2),
+    north: fixed(SIDES, 8, 5, 12, 2), south: fixed(SIDES, 8, 5, 12, 2),
     up: top(CAPS, 0, 16, 0, 0, [2, 14, 7], [14, 16, 9]),
     down: bottom(CAPS, 16, 16, 0, 16, [2, 14, 7], [14, 16, 9]),
   }, 1),
 ];
 
+// --- Rotor (13 cubes, centred at (8,8,8), ROTOR_DROP = 0) ------------------------------------
 const rim = (name, a, b, outer, inner) => cube(name, a, b, {
   up: top(ROTOR, 0, 0, 4, 4, a, b), down: bottom(ROTOR, 8, 0, 4, 12, a, b),
-  ...Object.fromEntries(outer.map(s => [s, side(ROTOR, 0, name.endsWith('north') && s === 'north' ? 12 : 8, 4, 12, 10, s, a, b)])),
+  ...Object.fromEntries(outer.map(s => [s, side(ROTOR, 0, 8, 4, 12, 10, s, a, b)])),
   ...Object.fromEntries(inner.map(s => [s, side(ROTOR, 8, 8, 5, 11, 10, s, a, b)])),
 }, 4);
 const weight = (name, a, b) => cube(name, a, b, {
@@ -235,6 +267,7 @@ const rotors = [
     ...Object.fromEntries(['north', 'east', 'south', 'west'].map(s => [s, fixed(ROTOR, 24, 0, 4, 4)])),
   }, 5),
 ];
+for (const c of rotors) c.origin = [8, 8, 8];
 
 writeProject(target, {
   name: 'passive_gyroscope',
@@ -242,4 +275,4 @@ writeProject(target, {
   textures,
   groups: [group('frame', [8, 0, 8], frame), group('rotor', [8, 8, 8], rotors)],
 });
-console.log(`Created passive_gyroscope.bbmodel: ${frame.length} fixed and ${rotors.length} rotor cubes, rotor centre (8,8,8).`);
+console.log(`Created passive_gyroscope.bbmodel: ${frame.length} fixed and ${rotors.length} rotor cubes.`);
