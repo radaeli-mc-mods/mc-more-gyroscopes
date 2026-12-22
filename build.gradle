@@ -192,7 +192,7 @@ def verifyModJar = tasks.register('verifyModJar') {
             def names = archive.entries().collect { it.name }
             ['META-INF/neoforge.mods.toml', 'META-INF/licenses/Aeroworks-NOTICE.txt',
              'com/radaeli/createmoregyroscopes/gyroscope/GyroscopeController.class',
-             'assets/create_more_gyroscopes/models/block/gyroscope/flywheel.json',
+             'assets/create_more_gyroscopes/models/block/gyroscope/rotor.json',
              'data/create_more_gyroscopes/physics_block_properties/gyroscope.json'].each {
                 if (!names.contains(it)) throw new GradleException("Missing production entry: ${it}")
             }
