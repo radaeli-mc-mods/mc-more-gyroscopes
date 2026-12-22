@@ -39,16 +39,23 @@ com prós, contras e como resolve os princípios 2 e 3, e deixe o usuário escol
 ## 3. Vocabulário formal
 
 - **Viga de industrial iron:** seção de 2 px (base de 3 px de altura quando carrega a faixa de redstone; o mini
-  tem base de 2 px e o slab tem soleiras de 2 px), com
-  aresta clara em cima, rebites nas pontas e aresta escura embaixo.
-- **Coluna de viga (girder):** 2×2 px, borda esquerda clara e uma fileira de rebites a cada 3 px, como o
-  `girder_pole` do Create.
+  tem base de 2 px e o slab tem soleiras de 2 px), seguindo a gramática do `industrial_iron_block` do Create:
+  borda externa de 1 px no perímetro do bloco em ferro escuro-médio (`3`/`4`/`5`, `2`/`3` no rodapé) e bisel
+  interno de 1 px em ferro claro modulado (`8`/`9`) voltado para a abertura, com rebites (`R`/`r`) apenas nos
+  quatro cantos da moldura.
+- **Coluna de viga (girder):** seção `2×2 px` usando a **mesma linguagem de 2 px das vigas horizontais**
+  (com UVs espelhadas por quiralidade para eliminar emendas nos cantos): coluna externa no canto do bloco em
+  ferro escuro-médio (`3`/`4`, contínua com o perímetro superior e inferior) e coluna interna voltada para a
+  janela em bisel claro com degradê modulado suave (`8→7→6` do topo para a base). Sem padrão alternado de
+  rebites ao longo da haste nem barra chapada de cor única; os rebites ficam concentrados nos cantos das molduras.
 - **Colar de mancal:** carcaça de ferro em volta do shaft, com **só a face de cima em latão** (a bucha). Um colar
   inteiro de latão concorre com o rotor e parece um segundo rotor.
 - **Encaixe do shaft:** furo com 1 px de folga em volta do shaft de 4×4 (furo x 5..11 para o shaft x 6..10), com
   o interior escuro e um anel de latão na face de montagem, visível por baixo.
-- **Rotor de latão:** aro chanfrado (cantos em degrau de 2 px, para parecer octogonal girando), raios e um cubo de
-  ferro. Tem uma **marca de balanceamento** escura num só lado, para o giro ser legível de cima e de lado.
+- **Rotor de latão:** aro chanfrado (cantos em degrau para parecer octogonal girando), raios e um cubo de
+  ferro. No padrão atualizado (`prev02+`), o aro usa latão usinado contínuo sem faixa escura no flanco; a
+  leitura de velocidade em alta RPM vem do multiplicador visual (`1,5×`) e de pós-imagens translúcidas em
+  movimento proporcionais à velocidade (a ser propagado nas demais variantes conforme o polimento).
 - **Massa do rotor** (review de design de 2026-12-10): o rotor tem que pesar mais que a estrutura que o segura.
   Feche o octógono com **contrapesos** de latão nos degraus do chanfro, para o aro não ler como quatro peças soltas.
   Use **raios de 2 px de altura** e um **cubo de ferro com buchas de latão** (topo e base pintados). Dê ao aro a
@@ -121,8 +128,12 @@ Ficam fora da paleta: cores saturadas, prata fria como material dominante e text
 - **Mapas de caracteres** com as chaves da paleta e `.` onde não há geometria. Nada de ruído procedural.
 - **Luz de cima e da esquerda:** a aresta de cima e a da esquerda são as mais claras, a de baixo e a da direita as
   mais escuras.
-- **Rebites** (`R` em cima, `r` embaixo) onde as peças se apoiam: pontas de vigas, topo das colunas, carcaça.
-- **Sem antialiasing, sem texto, sem gradientes longos.** Use de 7 a 20 cores por textura de 16×16.
+- **Rebites** (`R` em cima, `r` embaixo) onde as peças se apoiam: pontas de vigas, juntas das molduras e
+  carcaça (nunca repetidos em faixas alternadas ao longo de colunas estreitas `2×2`).
+- **Sem antialiasing, sem texto, sem gradientes longos.** Use de 7 a 20 cores por textura de 16×16. Nas
+  gaiolas de ferro industrial, mantenha vigas horizontais e colunas verticais `2×2` unificadas no mesmo
+  perfil de 2 px (borda externa `3`/`4`/`5` + bisel interno claro modulado `8`/`9` nas horizontais e
+  `8→7→6` nas colunas, sem listras repetidas nem barras chapadas).
 - **Texturas do mod:** `textures/block/<bloco>_<parte>.png` em 32×32. O normal usa `gyroscope_caps` (tampas de
   cima e de baixo), `gyroscope_sides` e `gyroscope_rotor`.
 
@@ -174,18 +185,24 @@ do Create para o repositório, para o `.bbmodel` ou para texturas do mod. Para p
 
 ## 12. Ficha do gyroscope normal (referência)
 
-As medidas são em pixels de bloco, para mount `DOWN`.
+As medidas são em pixels de bloco, para mount `DOWN` (atualizado na fase de polimento visual, 2026-12-21).
 
 | Peça | Cubos | Medidas |
 | --- | --- | --- |
-| Vigas da base | 4 | Perímetro de 2 px de largura, y 0..3, com ranhura de redstone em x 5..11, y 1..2 nas quatro faces |
+| Vigas da base | 4 | Perímetro de 2 px de largura, y 0..3, perfil unificado de 2 px (borda externa escura + bisel interno claro), rebites nos cantos e ranhura de redstone em x 5..11, y 1..2 nas quatro faces |
 | Travessas | 4 | 2×2 px, y 0..2, ligando a base ao colar |
-| Colar de mancal | 4 | x/z 4..12 com furo 5..11, y 0..4, topo de latão |
-| Colunas | 4 | 2×2 px nos cantos, y 3..14 |
-| Quadro do topo | 4 | Perímetro de 2 px, y 14..16, com rebites sobre as colunas |
-| Aro do rotor | 4 | Externo 2..14 com chanfro de 2 px, 2 px de largura, y 9..12, marca de balanceamento no lado norte |
-| Raios | 4 | 2 px de largura, 1 px de altura, y 10..11 |
-| Cubo do rotor | 1 | x/z 6..10, y 8..13, apoiado no meio-shaft (que termina em y 8) |
+| Colar de mancal | 4 | x/z 4..12 com furo 5..11, y 0..4, topo em bucha de latão e anel de latão chanfrado na face y 0 |
+| Colunas | 4 | 2×2 px nos cantos, y 3..14, mesmo perfil de 2 px das vigas (UVs espelhadas sem emenda nos cantos, bisel interno `8→7→6`) |
+| Quadro do topo | 4 | Perímetro de 2 px, y 14..16, borda externa escura + bisel interno claro com rebites nos 4 cantos |
+| Aro do rotor | 4 | Externo 4..12 com chanfro de 1 px (6×4×1), y 8..12, latão usinado contínuo sem faixa escura |
+| Contrapesos | 4 | Colunas de latão 1×4×1 px nos degraus do chanfro (x/z 5..6 e 10..11), fechando o octógono |
+| Raios | 4 | 2 px de largura, 1 px de comprimento e 2 px de altura, y 9..11 |
+| Cubo do rotor | 1 | Ferro, x/z 6..10, y 8..12, com buchas de latão no topo e na base; centro (8, 10, 8), `ROTOR_DROP = 2` |
+
+A varredura esférica do rotor é √29 ≈ 5,385 px em torno de (8, 10, 8), com **≥ 1,323 px** de folga para qualquer
+cubo fixo em ambos os mounts (`DOWN` e `UP`, offsets simétricos `±2/16`). O rotor gira com multiplicador visual
+`1,5×` e pós-imagens translúcidas acima de `64 RPM`; o item exibe as faixas de redstone em `REDSTONE_OFF` usando
+`gyroscope_indicator.png` com faces externas apenas (`cullface`).
 
 A fonte é `blockbench/gyroscope/gyroscope.bbmodel`. Os detalhes do fluxo estão em `blockbench/gyroscope/README.md`.
 

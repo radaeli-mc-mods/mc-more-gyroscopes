@@ -82,7 +82,7 @@ public final class ClientSmokeCheck {
             if(variant==GyroVariant.MINI_BATTERY) partials.add(GyroscopePartialModels.MINI_BATTERY_SEGMENT);
             for(var partial:partials) {
                 require(partial.get()!=missing,"partial model "+variant);
-                require(!partial.get().getQuads(null,null,RandomSource.create()).isEmpty(),"partial geometry "+variant);
+                require(hasQuads(partial.get()),"partial geometry "+variant);
             }
             checks.add(variant.id+": states, baked bounds, renderers, item and partial models");
         }
@@ -122,6 +122,15 @@ public final class ClientSmokeCheck {
             require(result.is(holder.get()) && result.getCount() == 1, "crafting result for " + holder.getId());
         }
         checks.add("crafting: " + GyroscopeRegistry.allTabItems().size() + " shaped recipes, each using one Gyroscopic Mechanism");
+    }
+
+    private static boolean hasQuads(net.minecraft.client.resources.model.BakedModel model) {
+        var rand = RandomSource.create();
+        if (!model.getQuads(null, null, rand).isEmpty()) return true;
+        for (var side : net.minecraft.core.Direction.values()) {
+            if (!model.getQuads(null, side, rand).isEmpty()) return true;
+        }
+        return false;
     }
 
     private static AABB bakedBounds(net.minecraft.client.resources.model.BakedModel model,BlockState state,org.joml.Vector3f offset) {

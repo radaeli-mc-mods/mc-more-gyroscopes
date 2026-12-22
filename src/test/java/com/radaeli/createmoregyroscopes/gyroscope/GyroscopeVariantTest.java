@@ -231,10 +231,13 @@ class GyroscopeVariantTest {
                 assertTrue(axis.distance(expected) < 1e-5, variant + " " + mount + " rotor axis");
             }
         }
-        // The standard rotor rides 2 px above its model (rim y 9..12) and also turns about its own centre.
+        // The polished standard rotor sits at y 10 on mount DOWN (symmetric +-2/16 offsets on DOWN and UP).
         assertTrue(GyroscopePose.rotorOffset(GyroVariant.STANDARD, Direction.DOWN).distance(0, 2 / 16f, 0) < 1e-6);
-        assertTrue(GyroscopePose.rotorOffset(GyroVariant.STANDARD, Direction.UP).distance(0, -3 / 16f, 0) < 1e-6);
+        assertTrue(GyroscopePose.rotorOffset(GyroVariant.STANDARD, Direction.UP).distance(0, -2 / 16f, 0) < 1e-6);
         assertTrue(GyroscopePose.compensationPivot(GyroVariant.STANDARD, Direction.DOWN).distance(.5f, .5f + 2 / 16f, .5f) < 1e-6);
+        assertTrue(GyroscopePose.compensationPivot(GyroVariant.STANDARD, Direction.UP).distance(.5f, .5f - 2 / 16f, .5f) < 1e-6);
+        assertEquals(1.5f, GyroscopePose.visualSpinMultiplier(GyroVariant.STANDARD));
+        assertEquals(1.0f, GyroscopePose.visualSpinMultiplier(GyroVariant.SLAB));
         assertFalse(GyroscopePose.isGimballed(GyroVariant.INLINE));
     }
 
