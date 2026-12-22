@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0] - 2026-12-22
+
+### Changed
+
+- **Unified industrial-iron visual overhaul** — Rebuilt all seven gyroscopes and the Gyro Controller to match Create's Industrial Iron Blocks, with beveled frames, smooth corner columns, corner-only rivets, and distinct material finishes for kinetic, electric, passive, and battery variants.
+- **High-speed rotor visuals** — Removed the dark seam stripe from spinning brass rotors and added golden motion trails with faster visual spin above 64 RPM so high-speed gyroscopes read clearly from any angle.
+- **Redstone indicators and item previews** — Replaced noisy redstone strips with clean beveled indicator bars that now also appear on gyroscope items in inventories.
+
 ## [0.4.1-beta.1] - 2026-12-16
 
 ### Fixed
