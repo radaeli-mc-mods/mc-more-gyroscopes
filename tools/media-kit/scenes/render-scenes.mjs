@@ -18,7 +18,7 @@ const visibleSize = Math.round(size * 0.88);
 // Floor mounts at rest, matching the offsets and shaft lengths in GyroscopePose.
 // The inline gyroscope is installed horizontally to show both ends of its shaft.
 const gyroscopes = [
-  { id: 'gyroscope', rotor: 'flywheel', lift: 2, shaftLength: 8 },
+  { id: 'gyroscope', lift: 2, shaftLength: 8 },
   { id: 'gyroscope_slab', lift: -2, shaftLength: 4 },
   { id: 'inline_gyroscope', horizontal: true, shaftLength: 8, yaw: 234 },
   { id: 'mini_gyroscope', shaftLength: 6 },
